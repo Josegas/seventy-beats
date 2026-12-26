@@ -50,7 +50,14 @@ body.mirror #mirror { opacity: 1; }
 body.placed #mirror { box-shadow: 0 0 0 .3vh #ffc34d; }
 body.placed #mirror svg { opacity: 0; }
 body.corner #mirror { transform: translate(calc(48.6vw - 38vh), 24vh) scale(.42); }
-#blind { position: fixed; inset: 0; display: none; place-content: center; margin: 0; text-align: center; font-size: max(17px, 2.4vh); line-height: 1.8; opacity: .8; }
+/* The neck test, read from far away */
+#blind { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; gap: 3vh; text-align: center; font-size: max(20px, 3.4vh); }
+#blind h2, #blind p { margin: 0; font-weight: 400; }
+#blind h2 { font-size: 2em; }
+#blind small { font-size: .6em; opacity: .6; }
+#left { width: 50vw; height: 1.6vh; appearance: none; background: none; }
+#left::-webkit-progress-bar { background: none; }
+#left::-webkit-progress-value { background: #ffc34d; }
 body.blind #blind { display: grid; }
 body.blind #stage, body.blind #caption, body.blind #panel { visibility: hidden; }
 body.ask #corner, body.ask #caption, body.ask #keys, body.ask #panel, body.simulated #wave { display: none; }

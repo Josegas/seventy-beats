@@ -3,7 +3,7 @@
 You ride inside an artery, behind a golden atom, and your own heartbeat pushes you forward.
 The pulse comes from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
-> Work in progress. The live ride works from end to end with a simulated camera. Tests with real people come next: see [RESULTS.md](RESULTS.md).
+> Work in progress. The live ride works with a real webcam. The tests with a person have started: see [RESULTS.md](RESULTS.md).
 
 Illustration, not to scale. Not a medical device.
 
@@ -23,7 +23,7 @@ npm start
 The first start downloads Electron, so it takes longer. No key? Choose **Try it with a simulated heart**.
 
 - Sit about 80 cm (an arm's length) from the screen, facing a lamp or a window. You see yourself, with an outline that shows where your head and shoulders go.
-- Then hold still. The first pulse needs about 15 good seconds in a row, and a bar counts them.
+- Then hold still. The first pulse needs about 15 good seconds in a row, and a bar counts them. Any slip, even a very short one, starts the count again.
 - Headphones help: the heartbeat is very low. Use wired ones, because Bluetooth delays the sound.
 - On Linux, install `v4l-utils`. The app uses it to keep the camera at a steady speed and to give its settings back when you leave.
 - `npm start -- --windowed` opens a window instead of full screen.
@@ -36,7 +36,8 @@ The first start downloads Electron, so it takes longer. No key? Choose **Try it 
 | R | On the first screen: replay the last saved ride, camera off |
 | Esc | Turn the camera off and see how the ride went. Press it again to quit |
 | Space, 1, 2, 0 | Simulated heart only: one beat, 70 per minute, 105 per minute, stop |
-| B, Space, M | Camera on, for testing: hide picture and sound, note a beat you feel, mark a moment. `npm run results` prints what they show |
+| B | Camera on: start the neck test, which then runs by itself. Press it again to cancel. [How it works](RESULTS.md#the-four-tests) |
+| Space, M | Camera on, for testing: note a beat you feel (a click works too during the neck test), mark a moment. `npm run results` prints what they show |
 
 ## How a heartbeat becomes a push
 

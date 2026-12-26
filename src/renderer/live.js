@@ -28,15 +28,8 @@ export class LiveReading {
   }
   fresh(now) { return now - this.rateAt < 3; }
 
-  // Seconds in a row without trouble. Slips under 0.3 s are the detector, not the person.
-  steady(now) {
-    let since = now;
-    for (let i = this.codes.length - 1; i >= 0; i--) {
-      const { t, code } = this.codes[i];
-      if (code === OK) since = t; else if ((this.codes[i + 1]?.t ?? now) - t > .3) break;
-    }
-    return now - since;
-  }
+  // Seconds since the last trouble. SmartSpectra starts over after any slip: one of 0.04 s cost 12 s in a real ride.
+  steady(now) { return this.code === OK ? now - this.codeAt : 0; }
 
   // Seconds that each kind of trouble lasted, looking back this far
   troubles(now, back) {
@@ -48,14 +41,13 @@ export class LiveReading {
     return time;
   }
 
-  // The one trouble worth telling, as a code. The camera changes its mind several times per second, so this takes
-  // the most common one of the last 3 seconds and keeps it for 2, or nobody could read it. Good news takes half a second.
+  // The one trouble worth telling, as a code. The camera changes its mind several times per second, so this takes the
+  // most common one of the last 2 seconds and keeps it for 2 more, or nobody could read it.
   trouble(now) {
-    if (this.code === OK ? now - this.codeAt < .5 : now - this.saidAt < 2) return this.said;
-    const time = this.troubles(now, 3), total = [...time.values()].reduce((a, b) => a + b, 0);
-    let worst = this.code === OK || total < 1 ? OK : [...time].sort((a, b) => b[1] - a[1])[0][0];
+    if (now - this.saidAt < 2) return this.said;
+    let worst = [...this.troubles(now, 2)].sort((a, b) => b[1] - a[1])[0]?.[0] ?? OK;
     // Too high and no shoulders, one after the other: the person is too close. Only moving back solves both.
-    if (worst === TOO_HIGH && this.troubles(now, 10).get(NO_SHOULDERS) > .3) worst = NO_SHOULDERS;
+    if (worst === TOO_HIGH && this.troubles(now, 10).has(NO_SHOULDERS)) worst = NO_SHOULDERS;
     if (worst !== this.said) { this.said = worst; this.saidAt = now; }
     return worst;
   }

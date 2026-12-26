@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const FOLDER = path.join(__dirname, '..', 'sessions'); // ignored by Git
-// What the person can note with the test keys: a beat they feel, a moment, and the picture and sound off or on.
-const NOTES = ['tap', 'mark', 'blind', 'see'];
+// Notes for the tests with a person: a beat they feel, a moment, the picture and sound off or on, and a round of counting.
+const NOTES = ['tap', 'mark', 'blind', 'see', 'round', 'end'];
 
 class Recording {
   constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.notes = []; this.score = null; }

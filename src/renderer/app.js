@@ -3,7 +3,8 @@
 import { createScene, HeartMotion } from './scene.js';
 import { HeartSound } from './sound.js';
 import { drawWave } from './live.js';
-import { Ride, scoreWords } from './ride.js';
+import { Ride, scoreWords, FINDING } from './ride.js';
+import { NeckTest } from './neck-test.js';
 import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
 
@@ -36,6 +37,7 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   $('result').textContent = result;
   $('result').hidden = !result;
   if (name === 'ask') offerReplay();
+  test = null;
   setBlind(false);
   view = null;
   setRate(0);
@@ -44,8 +46,21 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   wake();
 }
 
-// Hides the ride for the neck test. Seeing or hearing the pushes would move your finger.
+// ---------- the neck test (key B). Seeing or hearing the pushes would guide the person, so both go off.
+let test = null;
 function setBlind(on) { document.body.classList.toggle('blind', on); sound.mute(on); }
+function updateTest(now) {
+  if (!test) return;
+  for (const note of test.tick(now, ride.riding(now))) window.camera.note(now, note);
+  if (test.dark !== document.body.classList.contains('blind')) setBlind(test.dark);
+  const [title, line] = test.words();
+  if ($('blind').children[0].textContent !== title) { $('blind').children[0].textContent = title; $('blind').children[1].textContent = line; }
+  $('left').value = test.left(now);
+}
+function testCaption(words) {
+  if (test.phase === 'done') return 'Test done. Write down your three numbers, then press Esc.';
+  return words === FINDING ? 'Two fingers on your neck, and hold still. The test starts by itself.' : words;
+}
 
 $('simulate').addEventListener('click', () => { $('simulate').blur(); setMode('simulated'); });
 $('turn-on').addEventListener('click', async () => {
@@ -82,7 +97,7 @@ window.camera.onNumbers(message => {
 // It shows by itself while nothing pushes. The C key shows or hides it at any other time.
 let view = null, looking = false;
 function updateMirror(now) {
-  const riding = now - ride.last < 3, blind = document.body.classList.contains('blind');
+  const riding = ride.riding(now), blind = document.body.classList.contains('blind');
   const wanted = mode === 'live' && !leaving && !blind && (view ?? !riding);
   if (wanted !== looking) { looking = wanted; window.camera.look(looking); }
   if (!looking) document.body.classList.remove('mirror');
@@ -146,6 +161,9 @@ function setCaption(text) {
 }
 
 // ---------- keys
+const takeNote = (kind, e) => window.camera.note(epoch() - (performance.now() - e.timeStamp) / 1000, kind); // when the key went down
+// The keyboard is far away when you sit well. In the neck test a click also notes a beat.
+addEventListener('pointerdown', e => { if (document.body.classList.contains('blind') && !e.target.closest('button')) takeNote('tap', e); });
 let idleTimer;
 function wake() {
   document.body.classList.remove('idle');
@@ -161,12 +179,16 @@ addEventListener('keydown', e => {
   if (e.target.closest?.('button')) return;
   if (mode === 'live') {
     if (e.key.toLowerCase() === 'c') { view = !looking; return; }
-    const blind = document.body.classList.contains('blind');
-    const note = { ' ': 'tap', m: 'mark', b: blind ? 'see' : 'blind' }[e.key.toLowerCase()];
+    if (e.key.toLowerCase() === 'b') {
+      if (test?.dark) takeNote('see', e);
+      test = test && test.phase !== 'done' ? null : new NeckTest();
+      setBlind(false);
+      return;
+    }
+    const note = { ' ': 'tap', m: 'mark' }[e.key.toLowerCase()];
     if (!note) return;
     e.preventDefault();
-    if (e.key.toLowerCase() === 'b') setBlind(!blind);
-    window.camera.note(epoch() - (performance.now() - e.timeStamp) / 1000, note); // when the key went down
+    takeNote(note, e);
   }
   if (mode !== 'simulated') return;
   if (e.code === 'Space') { e.preventDefault(); beat(clock()); if (bpm) next = last + 60 / bpm; }
@@ -202,7 +224,7 @@ function updatePanel(now) {
       `wave        ${show(live.delay, 2)} s late`,
       `beat clock  ${ride.clock.next === null ? 'waiting' : ride.clock.locked ? 'on a clear pulse' : 'following the rate'}`,
       `pushes      ${score.onTime} of ${score.pushes} on time, typical ${show(score.medianMs, 0, ' ms')}`);
-    if (mode === 'live') lines.push('test keys   B: blind, Space: a beat you feel, M: mark');
+    if (mode === 'live') lines.push('test keys   B: neck test, Space: a beat you feel, M: mark');
     drawWave($('wave'), live.wave);
   }
   lines.push(`card        ${card.match(/NVIDIA GeForce[^/(]*|Intel[^,(]*|AMD[^,(]*|Apple[^,(]*/)?.[0].trim() ?? card}`);
@@ -229,7 +251,8 @@ function frame(now) {
   scene.draw(motion.state(t));
   sound.flow(motion.v(t));
   if (mode === 'simulated') setCaption(simulatedCaption(t));
-  if (mode === 'live' || mode === 'replay') setCaption(ride.caption(e));
+  updateTest(e);
+  if (mode === 'live' || mode === 'replay') setCaption(test ? testCaption(ride.caption(e)) : ride.caption(e));
   updateMirror(e);
   updatePanel(now);
 }

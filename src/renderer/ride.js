@@ -5,6 +5,7 @@ import { LiveReading } from './live.js';
 import { VALIDATION } from './words.js';
 
 const NO_FACE = 1;
+export const FINDING = 'Hold still. Finding your heart…';
 
 export class Ride {
   constructor({ lead = 0 } = {}) { this.lead = lead; this.clear(0); }
@@ -41,10 +42,13 @@ export class Ride {
     return true;
   }
 
+  // True while heartbeats are pushing
+  riding(now) { return this.clock.next !== null && now - this.last < 3; }
+
   caption(now) {
-    const r = this.reading, words = VALIDATION[r.trouble(now)]?.[1], quiet = now - this.last;
+    const r = this.reading, words = VALIDATION[r.trouble(now)]?.[1];
     if (words) return words;
-    if (quiet > 3) return Math.min(quiet, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : 'Hold still. Finding your heart…';
+    if (!this.riding(now)) return Math.min(now - this.last, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : FINDING;
     if (now - this.first < 3) return '';
     if (!this.sure) return 'Following your pulse rate.';
     return now - Math.max(this.sureAt, this.first + 3) < 8 ? 'Every push is your heartbeat.' : '';

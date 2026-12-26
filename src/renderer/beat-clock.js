@@ -56,7 +56,8 @@ export class BeatClock {
   }
 
   // Forget the signal, for example when the face goes away. The pushes and their score stay.
-  drop() { this.s = []; this.r = []; this.next = null; this.period = null; this.agree = 0; this.lastT = -Infinity; this.from = this.fired.length; }
+  // The last pushes never got a wave to compare with, and the one that comes later says nothing about them.
+  drop() { this.s = []; this.r = []; this.next = null; this.period = null; this.agree = 0; this.lastT = -Infinity; this.from = this.checked = this.fired.length; }
 
   // rate: {t, bpm, confidence} from cardio.pulseRate
   addRate(r) { this.r.push(r); if (this.r.length > 5) this.r.shift(); }
@@ -113,7 +114,7 @@ export class BeatClock {
     return true;
   }
 
-  // Self check, only for pushes made on a clear pulse. The last ones have no wave to compare with yet.
+  // Self check, only for pushes made on a clear pulse. The last ones before a stop have no wave to compare with.
   score() {
     const clear = this.fired.filter(f => f.locked), off = clear.filter(f => f.off !== undefined).map(f => f.off);
     return { pushes: off.length, onTime: off.filter(x => x <= ON_TIME).length, medianMs: Math.round(1000 * median(off)), unchecked: clear.length - off.length };

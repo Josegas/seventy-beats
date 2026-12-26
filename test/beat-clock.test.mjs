@@ -67,6 +67,16 @@ test('stops within 5 s when the person leaves, and comes back on its own', () =>
   }
 });
 
+test('a push made while the signal was gone is not scored: nobody can say if it landed', () => {
+  for (const r of ridesWith({ gone: t => t > 25 && t < 40 })) {
+    const { fired } = r.clock, blind = fired.filter(f => f.t > 25 && f.t < 40);
+    assert.ok(blind.length > 2, `only ${blind.length}`);
+    assert.deepEqual(blind.filter(f => f.off !== undefined), []);
+    assert.ok(Math.max(...fired.map(f => f.off ?? 0)) < .5, 'compared with a beat of another moment');
+    assert.ok(r.clock.score().unchecked >= blind.filter(f => f.locked).length);
+  }
+});
+
 test('its own score is close to the true one, also when it pushes early for a slow speaker', () => {
   for (const lead of [0, .15]) for (const r of realRides({ lead })) {
     const own = r.clock.score();

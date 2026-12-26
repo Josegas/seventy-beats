@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findBeats } from '../src/renderer/beat-clock.js';
 import { LiveReading } from '../src/renderer/live.js';
 import { Replay } from '../src/renderer/replay.js';
 import { Ride } from '../src/renderer/ride.js';
@@ -20,6 +21,13 @@ export function compare(taps, pushes) {
   return { delay, onTime: taps.filter(t => Math.abs(late(t - delay, pushes)) <= ON_TIME).length };
 }
 
+// Every heartbeat in the saved wave, found afterwards
+function heartbeats(packets) {
+  const samples = [], rates = packets.flatMap(p => p.rate.map(r => r[1]));
+  for (const [t, v] of packets.flatMap(p => p.wave)) if (t > (samples.at(-1)?.t ?? -Infinity)) samples.push({ t, v });
+  return rates.length ? findBeats(samples, 60 / median(rates)) : [];
+}
+
 // Plays the saved numbers through today's code, to score a ride again after a change.
 export function rescore(saved) {
   const start = 1_790_000_000, ride = new Ride(), replay = new Replay(saved, start);
@@ -34,17 +42,24 @@ export function rescore(saved) {
 export function measure({ packets, pushes, fps, checks, notes = [], score }) {
   const beats = pushes.map(p => p[0]), rates = packets.flatMap(p => p.rate), of = kind => notes.filter(n => n[1] === kind).map(n => n[0]);
   const end = Math.max(0, ...[packets.at(-1)?.now, checks.at(-1)?.[0], fps.at(-1)?.[0], beats.at(-1)].filter(Number.isFinite));
-  const taps = of('tap').filter(t => beats.length && t > beats[0] && t < beats.at(-1) + 1), marks = of('mark');
+  const taps = of('tap').filter(t => beats.length && t > beats[0] && t < beats.at(-1) + 1), marks = of('mark'), hearts = heartbeats(packets);
+  const count = (list, from, to) => list.filter(t => t >= from && t < to).length;
+
+  // Complete rounds of counting. One that lost the pulse has no end.
+  const rounds = notes.flatMap(([from, kind], i) => {
+    const next = kind === 'round' && notes.slice(i + 1).find(n => n[1] !== 'tap' && n[1] !== 'mark');
+    return next?.[1] === 'end' ? [{ seconds: next[0] - from, pushes: count(beats, from, next[0]), hearts: count(hearts, from, next[0]), taps: count(taps, from, next[0]) }] : [];
+  });
 
   // The fair rival: a metronome at the same average pace. A clock that follows the heart must beat it.
   let neck = null;
   if (taps.length > 9) {
     const during = beats.filter(b => b > taps[0] - 1 && b < taps.at(-1) + 1), gap = (during.at(-1) - during[0]) / (during.length - 1);
-    neck = { taps: taps.length, ...compare(taps, beats), metronome: compare(taps, during.map((_, i) => during[0] + i * gap)).onTime, blind: of('blind').some(t => t < taps[0]) };
+    neck = { taps: taps.length, ...compare(taps, beats), metronome: compare(taps, during.map((_, i) => during[0] + i * gap)).onTime, hearts: hearts.length ? compare(taps, hearts).onTime : null, blind: of('blind').some(t => t < taps[0]) };
   }
   const edges = [0, ...marks, end], parts = edges.slice(1).map((to, i) => {
     const from = edges[i], bpm = rates.filter(r => r[0] >= from && r[0] < to).map(r => r[1]);
-    return { from, to, pushes: beats.filter(b => b >= from && b < to).length, pulse: median(bpm), highest: Math.max(...bpm) };
+    return { from, to, pushes: count(beats, from, to), pulse: median(bpm), highest: Math.max(...bpm) };
   });
   const stops = beats.flatMap((last, i) => {
     const back = beats[i + 1] ?? null;
@@ -62,7 +77,7 @@ export function measure({ packets, pushes, fps, checks, notes = [], score }) {
   for (const [t, code] of [...checks, [end]]) { steady = Math.max(steady, live.steady(t)); live.take({ type: 'validation', code }, t); }
   const delays = packets.filter(p => p.wave.length).map(p => p.now - p.wave.at(-1)[0]);
   return { seconds: end, fps: median(fps.map(f => f[1])), slowest: Math.min(...fps.map(f => f[1])), says, steady, firstPulse: packets.find(p => p.rate.length)?.now ?? null, waveLate: median(delays),
-    pulse: median(rates.map(r => r[1])), confidence: median(rates.map(r => r[2])), pushes: beats.length, score: score ?? rescore({ packets, checks, fps }), neck, parts: marks.length ? parts : [], stops };
+    pulse: median(rates.map(r => r[1])), confidence: median(rates.map(r => r[2])), pushes: beats.length, score: score ?? rescore({ packets, checks, fps }), rounds, neck, parts: marks.length ? parts : [], stops };
 }
 
 export function report(m) {
@@ -77,9 +92,12 @@ export function report(m) {
     `pulse         ${n(m.pulse)} per minute, confidence ${n(m.confidence)} of 100`,
     `pushes        ${m.pushes}. On a clear pulse and checked: ${m.score.pushes ? `${share(m.score.onTime, m.score.pushes)} within 150 ms, typical ${n(m.score.medianMs)} ms` : 'none'}`,
   ];
-  if (m.neck) lines.push('', `Neck test${m.neck.blind ? '' : '  (picture and sound were on: press B first for a fair test)'}`,
-    `  on time     ${share(m.neck.onTime, m.neck.taps)} of the beats you felt, within 150 ms of a push      goal: 80%`,
+  if (m.rounds.length) lines.push('', 'Counting      goal: your number and the pushes 3 or fewer apart, every time',
+    ...m.rounds.map((r, i) => `  round ${i + 1}     ${r.pushes} pushes in ${n(r.seconds)} s. The camera saw ${r.hearts} heartbeats${r.taps ? `, and you noted ${r.taps}` : ''}`));
+  if (m.neck) lines.push('', `Beats you noted${m.neck.blind ? '' : '  (picture and sound were on: press B first for a fair test)'}`,
+    `  on time     ${share(m.neck.onTime, m.neck.taps)} within 150 ms of a push      goal: 80%`,
     `  metronome   ${share(m.neck.metronome, m.neck.taps)} with a plain metronome at the same average pace`,
+    ...(m.neck.hearts === null ? [] : [`  camera      ${share(m.neck.hearts, m.neck.taps)} within 150 ms of a heartbeat the camera saw`]),
     `  finger      ${n(Math.abs(1000 * m.neck.delay))} ms ${m.neck.delay < 0 ? 'before' : 'after'} the push, already removed`);
   if (m.parts.length) lines.push('', 'Between marks', ...m.parts.map((p, i) => `  ${i ? `mark ${i}` : 'start'} to ${i < m.parts.length - 1 ? `mark ${i + 1}` : 'end'}: ${n(p.to - p.from, 1)} s, ${p.pushes} pushes, pulse ${n(p.pulse)}, highest ${n(p.highest)}`));
   if (m.stops.length) lines.push('', 'Stops of 3 s or more', ...m.stops.map(s => `  last push at ${n(s.last, 1)} s${s.afterMark === null ? '' : `, ${n(s.afterMark, 1)} s after the mark (goal: under 5)`}${s.back === null ? '' : `, back after ${n(s.back - s.last, 1)} s`}`));

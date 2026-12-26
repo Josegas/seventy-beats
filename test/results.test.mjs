@@ -26,7 +26,7 @@ test('says why a session has no pulse', () => {
 
 test('says how long the person was in a good place, in a row', () => {
   const m = measure({ packets: [], checks: [[2, 0], [5, 7], [9, 0], [12, 5], [12.1, 0], [16, 7]], fps: [[22, 30]], pushes: [], score: { pushes: 0 } });
-  assert.match(report(m), /all good      7\.0 s in a row/);
+  assert.match(report(m), /all good      3\.9 s in a row/);
 });
 
 test('reads the neck test, the marks and the stops of a saved session', () => {

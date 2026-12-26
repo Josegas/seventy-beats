@@ -72,12 +72,12 @@ test('when SmartSpectra stops giving a pulse rate the pushes stop, even if the w
 });
 
 test('someone who sits too close hears one thing: move back', () => {
-  // As in a real try: face too high, then no shoulders, over and over. One needs the camera up and the other down.
+  // As in a real try: no shoulders, then face too high, over and over. One needs the camera down and the other up.
   const checks = [], back = 'Move back. Your head and shoulders must both fit.';
-  for (let t = 2, i = 0; t < 50; t += [.1, 1.3, 5, 2, .2, 2.6][i++ % 6]) checks.push([t, i % 2 ? 7 : 15]);
+  for (let t = 2, i = 0; t < 50; t += [1.3, 5, 2, .2, 2.6, .1][i++ % 6]) checks.push([t, i % 2 ? 15 : 7]);
   const { captions } = play({ gone: () => true, checks: [...checks, [50, 0]] });
   assert.deepEqual(captions.map(c => c.words), ['Hold still. Finding your heart…', back, 'Hold still. Finding your heart…']);
-  assert.ok(captions[1].t < 4 && captions[2].t < 51, JSON.stringify(captions));
+  assert.ok(captions[1].t < 4 && captions[2].t < 53, JSON.stringify(captions));
 });
 
 test('a camera that keeps changing its mind does not make the words flicker', () => {
@@ -85,19 +85,22 @@ test('a camera that keeps changing its mind does not make the words flicker', ()
   for (let t = 2, i = 0; t < 59; t += .07 + .9 * Math.abs(Math.sin(7 * i))) checks.push([t, [5, 0, 7, 15, 0, 3][i++ % 6]]);
   const { captions } = play({ gone: () => true, checks });
   assert.ok(captions.length > 3, 'nothing to read');
-  captions.slice(1, -1).forEach((c, i) => {
-    const lasted = captions[i + 2].t - c.t, goodNews = captions[i + 2].words.startsWith('Hold still');
-    assert.ok(lasted > (goodNews ? .45 : 1.95), `"${c.words}" for ${lasted.toFixed(2)} s`);
-  });
+  captions.slice(1, -1).forEach((c, i) => assert.ok(captions[i + 2].t - c.t > 1.95, `"${c.words}" for ${(captions[i + 2].t - c.t).toFixed(2)} s`));
 });
 
-test('the bar counts good seconds in a row, and forgives slips too short to be the person', () => {
+test('a slip of 0.04 s during the ride is told, because the pulse starts over', () => {
+  const r = play({ checks: [[2, 0], [30, 7], [30.04, 0]], gone: t => t > 30 && t < 42 });
+  assert.equal(r.says(31), 'Move back. Your head and shoulders must both fit.');
+  for (const t of [35, 38, 41]) assert.equal(r.says(t), 'Hold still. Finding your heart…', `at ${t} s`);
+  assert.ok(r.pushes.some(t => t > 42 && t < 50), 'never came back');
+});
+
+test('the bar counts good seconds in a row, and starts over after any slip', () => {
   const at = (checks, t) => { const { ride } = play({ seconds: t, gone: () => true, checks }); return Math.round(ride.reading.steady(EPOCH + t)); };
   assert.equal(at([], 10), 0);
   assert.equal(at([[2, 7]], 10), 0);
   assert.equal(at([[2, 0]], 10), 8);
-  assert.equal(at([[2, 0], [6, 7], [6.2, 0]], 10), 8);
-  assert.equal(at([[2, 0], [6, 7], [6.9, 0]], 10), 3);
+  assert.equal(at([[2, 0], [6, 7], [6.04, 0]], 10), 4);
   assert.equal(at([[2, 0]], 59), 57);
 });
 

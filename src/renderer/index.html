@@ -38,7 +38,13 @@
   <!-- Fills while everything is fine. The first pulse needs that long in a row -->
   <progress id="steady" max="15" value="0" aria-label="Seconds in a good position"></progress>
 </figure>
-<p id="blind">Blind test: picture and sound are off.<br>Space: a beat you feel  ·  M: mark a moment  ·  B: back</p>
+<section id="blind">
+  <h2></h2>
+  <p></p>
+  <!-- It shrinks smoothly. A number that changes every second would give the person a rhythm -->
+  <progress id="left" max="1" value="0" aria-label="Time left"></progress>
+  <small>Picture and sound are off, so they cannot guide you. If you can, also click or press Space on every beat.</small>
+</section>
 <p id="caption" role="status"></p>
 <p id="keys"></p>
 <p id="notice">Illustration, not to scale. Not a medical device.</p>

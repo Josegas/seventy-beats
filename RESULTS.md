@@ -6,20 +6,71 @@ A push is **on time** when it lands within 150 ms of a heartbeat.
 
 ## With a real person in front of the camera
 
-Not done yet. These are the four tests, and what counts as a pass:
+### First ride
+
+26 December 2026, 170 seconds, a laptop webcam at 640x480:
+
+| | Goal | Result |
+| --- | --- | --- |
+| First pulse | Under 30 s | 24 s, 11 of them finding a good place |
+| Camera speed | 25 frames per second or more | 30, never under 29.9 |
+| Delay of the pulse wave | 1 to 2 s | 1.07 s |
+| Pushes on a clear pulse, within 150 ms of a heartbeat the camera saw | | 48 of 62 (77%) |
+
+- Of the other 86 pushes, 82 only followed the pulse rate, because the pulse was not clear. The last 4 came just after the signal was lost, so nobody can check them.
+- While the screen said "Every push is your heartbeat.", 18 of 20 pushes landed (90%). While it said "Following your pulse rate.", 49 of 88 (56%).
+- It depends on how steady the heart is. In the calmest 40 seconds, 41 of 45 pushes were on time (91%). Between seconds 84 and 110, 14 of 32.
+- The wave arrives late, so each push is a guess about two beats ahead. Six simple formulas that knew every beat of this ride, with the same delay, got 50% to 60% of them. The app got 65%.
+- **Does the app read its own light?** The scene glows red with every push, and in a dark room that could reach the face.
+  In this ride it did not happen. The pulse already had that pace before the first push, and in the calm part each push copies the pace the heart had two beats before (correlation 0.71), while the heart does not copy the pushes (0.16 or less). It is only one ride, so it will be checked again.
+
+### Second ride, and a first try at the neck test
+
+The same day, 110 seconds. First pulse after 28 s, camera at 30 frames per second, wave 1.08 s late. On a clear pulse, 16 of 25 pushes were on time (64%).
+
+- With picture and sound off, 15 of 39 taps landed within 150 ms of a push (38%). **This says nothing about the pushes**, because the taps did not follow the heartbeats the camera saw either: 16 of 39, no better than the same taps in a random order.
+  In the last 15 seconds the camera saw 18 heartbeats, and the person tapped 12 times.
+- The pulse was lost for 21 seconds just as the person reached for the keyboard to turn the picture off. The test also asked for one hand on the neck and the other on the computer, while holding still.
+  Now it starts and ends by itself, and counting in silence is enough.
+
+What to expect, from the numbers of these two rides:
+
+- In any 30 seconds without a stop, there were 0 to 3 more pushes than heartbeats the camera saw.
+- With those heartbeats as perfect taps, the neck test would have given 73% to 87% in the first ride and 68% in the second. A real finger gets less, so 80% will be hard.
+
+### Third ride, next to a pulse oximeter
+
+The same day, 166 seconds, picture and sound off. The person read a finger pulse oximeter at the end of each round. The goal, set before the ride, was 6 per minute or less apart, the same as 3 beats in 30 seconds.
+
+| Round | Oximeter | Pushes, last 10 s of the round | Apart | Pushes and heartbeats the camera saw, in the 30 s |
+| --- | --- | --- | --- | --- |
+| 1 | 72 per minute | 70 per minute | 2 | 42 and 42 |
+| 2 | 70 per minute | 77 per minute | 7 | 37 and 38 |
+| 3 | 74 per minute | 90 per minute | 16 | 45 and 45 |
+
+- **Only one round of three met the goal.** The pushes followed the camera well: 94 of 110 on a clear pulse were on time (85%). It is the camera and the oximeter that did not agree.
+- The camera's pulse jumped twice, from about 71 to more than 90 per minute, at seconds 54 and 112. SmartSpectra gave the second jump a confidence of 81 to 100. The picture was off, so the light of the scene did not cause it.
+- Three readings cannot say who was right. The heart may have sped up while the oximeter, which averages, was late. Or the camera was wrong. This is still open.
+- First pulse after 44 s, over the goal of 30, because the shoulders kept leaving the picture during the first 32 seconds.
+
+### The four tests
+
+None passed yet. The neck test had one try that was not valid, and nobody has counted beats yet. What counts as a pass:
 
 | Test | How | Goal | Result |
 | --- | --- | --- | --- |
-| Neck | 60 s with two fingers on the neck, tapping on every beat felt, picture and sound off | 8 of 10 taps within 150 ms of a push | |
+| Neck | Two fingers on the neck, a click on every beat felt, for 60 s or more, picture and sound off | 8 of 10 clicks within 150 ms of a push | |
 | Count | 30 s counting beats on the neck against the pushes, three times | 3 or fewer apart, all three times | |
 | Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | |
 | Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | |
 
 How to run them, with the camera on:
 
-- `B` hides the picture and the sound. Seeing or hearing the pushes would move your finger.
-- `Space` notes a beat you feel. `M` marks a moment, such as the start of a count or standing up.
-- `Esc` turns the camera off and saves the numbers. `npm run results` prints them.
+- **Count and neck:** press `B` as soon as the camera is on, sit back and put two fingers on your neck. When the pulse is found, picture and sound go off by themselves, because they would guide you.
+  Three rounds of 30 seconds follow. Count the beats you feel while the bar shrinks, and remember the three numbers. If you have a mouse in your other hand, also click on every beat: that is the neck test.
+  A round that loses the pulse starts over.
+- **Squats and leaving:** `M` marks a moment, such as standing up.
+- `Esc` turns the camera off and saves the numbers. `npm run results` prints them, with the pushes of each round to compare with yours.
 
 The neck test is also compared with a plain metronome at the same average pace. A clock that really follows the heart has to beat it.
 
@@ -62,7 +113,7 @@ Measured with the simulated heart while another program was using the same graph
 ## What went wrong
 
 The first two tries with a real person found no pulse. The key and the camera worked, at 30 frames per second.
-In two public recordings the first pulse came 12 to 16 seconds after the last camera warning. These tries never got that long without one:
+SmartSpectra needs 12 to 16 seconds without a warning before the first pulse, both here and in two public recordings. These tries never got that long:
 
 | Try | Length | What SmartSpectra said | Longest time without a warning |
 | --- | --- | --- | --- |
@@ -71,7 +122,9 @@ In two public recordings the first pulse came 12 to 16 seconds after the last ca
 
 - In the first try the person could not see what the camera saw. Now the app shows the picture, with an outline to sit in, until it finds the pulse.
 - The second try jumped 50 times between "face too high" and "chest not visible". Most likely the person sat too close for both to fit. The app asked them to tilt the screen down, then the camera up, in circles, and its words changed 62 times.
-  Now it says to move back, keeps each warning for at least 2 seconds unless things get better, and a bar counts the good seconds in a row. With the numbers of that same try, the words change 16 times.
+  Now it says to move back, keeps each message for at least 2 seconds, and a bar counts the good seconds in a row.
+- In the first ride, the pulse stopped for 17 seconds. For 8 seconds the shoulders kept leaving the picture, often for only 0.04 s, and SmartSpectra started over each time. The app had treated slips that short as harmless. Now it tells the person at once.
+- The app counted the pushes made just after the signal was lost as misses, 4 in the first ride and 5 in the second. There was no heartbeat to compare them with, so now they are not scored.
 - After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
 
 Found while reviewing the code, before that first try, and fixed:
