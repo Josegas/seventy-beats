@@ -3,9 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const FOLDER = path.join(__dirname, '..', 'sessions'); // ignored by Git
+// What the person can note with the test keys: a beat they feel, a moment, and the picture and sound off or on.
+const NOTES = ['tap', 'mark', 'blind', 'see'];
 
 class Recording {
-  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.score = null; }
+  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.notes = []; this.score = null; }
   at(t) { return Number((t - this.start).toFixed(4)); } // seconds since the camera was asked to start
   sample(m) { return [this.at(m.t), Number(m.v.toPrecision(6)), Math.round(m.confidence), m.stable ? 1 : 0]; }
 
@@ -15,17 +17,19 @@ class Recording {
   addFps(now, fps) { this.fps.push([this.at(now), Number(fps.toFixed(1))]); }
 
   addPush(t, locked) { this.pushes.push([this.at(t), locked ? 1 : 0]); }
+  addNote(t, kind) { this.notes.push([this.at(t), kind]); }
 
   toJSON() {
     return {
       format: 1,
       started: new Date(this.start * 1000).toISOString(),
-      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'], pushes: ['t', 'onClearPulse'] },
+      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'], pushes: ['t', 'onClearPulse'], notes: ['t', 'kind'] },
       score: this.score,
       packets: this.packets,
       checks: this.checks,
       fps: this.fps,
       pushes: this.pushes,
+      notes: this.notes,
     };
   }
 
@@ -53,4 +57,4 @@ function lastSession(folder = FOLDER) {
   return null;
 }
 
-module.exports = { Recording, lastSession };
+module.exports = { Recording, lastSession, NOTES };

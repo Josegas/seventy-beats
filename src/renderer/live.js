@@ -12,14 +12,15 @@ export class LiveReading {
     if (message.type !== 'pulse') return;
     this.clockGap = now - message.now;
     if (message.rate.length) { this.rate = message.rate.at(-1); this.rateAt = now; this.firstPulse ??= now - this.started; }
-    if (message.wave.length) {
-      this.wave.push(...message.wave);
+    const newest = this.wave.at(-1)?.t ?? -Infinity, fresh = message.wave.filter(p => p.t > newest);
+    if (fresh.length) {
+      this.wave.push(...fresh);
       this.waveAt = now;
-      this.delay = now - message.wave.at(-1).t;
+      this.delay = now - fresh.at(-1).t;
       while (this.wave[0].t < this.wave.at(-1).t - 10) this.wave.shift();
     }
   }
-  fresh(now) { return now - this.rateAt < 3 || (this.rate !== null && now - this.waveAt < 3); }
+  fresh(now) { return now - this.rateAt < 3; }
 }
 
 export function drawWave(canvas, wave) {

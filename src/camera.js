@@ -10,7 +10,11 @@ const { Recording } = require('./sessions');
 const run = promisify(execFile);
 const seconds = timestamp => Number(String(timestamp)) / 1e6; // epoch microseconds, as Long or text
 const reading = m => ({ t: seconds(m.timestamp), v: m.value, confidence: m.confidence, stable: !!m.stable });
-const limit = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
+// True when the promise finished well and in time
+const finished = (promise, ms) => Promise.race([
+  promise.then(() => true, error => { console.error(`SmartSpectra did not close cleanly: ${error.message}`); return false; }),
+  new Promise(done => setTimeout(done, ms, false)),
+]);
 
 // ---------- Linux camera settings
 // The SDK locks exposure and white balance and does not give them back, so the next session can be almost black.
@@ -40,12 +44,13 @@ async function prepareControls(device) {
 
 // ---------- one camera session at a time
 class PulseCamera {
-  constructor(send) { this.send = send; this.sdk = null; this.busy = Promise.resolve(); }
+  constructor(send, folder) { this.send = send; this.folder = folder; this.sdk = null; this.busy = Promise.resolve(); }
 
   start(apiKey) { return this.queue(() => this.open(apiKey)); }
   stop() { return this.queue(() => this.close()); }
   // The window decides when to push and how well it did. Both are saved with the session.
   addPush(t, locked) { if (this.sdk) this.session.recording.addPush(t, locked); }
+  addNote(t, kind) { if (this.sdk) this.session.recording.addNote(t, kind); }
   setScore(score) { if (this.sdk) this.session.recording.score = score; }
   queue(job) { return this.busy = this.busy.then(job, job); }
 
@@ -58,15 +63,21 @@ class PulseCamera {
     this.restore = await prepareControls(device.id);
 
     const begin = Date.now() / 1000;
-    const s = this.session = { start: begin, recording: new Recording(begin), frames: [], count: 0, firstPulse: null, delays: [], rate: null };
+    const s = this.session = { start: begin, recording: new Recording(begin), frames: [], count: 0, dropped: 0, code: null, firstPulse: null, delays: [], rate: null };
     const sdk = this.sdk = new SmartSpectraSDK({
       apiKey,
       requestedMetrics: [MetricType.PULSE_RATE, MetricType.ARTERIAL_PRESSURE_TRACE],
       enableTelemetry: false,
     });
     sdk.on('metrics', buffer => this.onMetrics(s, buffer));
-    sdk.on('validationStatus', code => { s.recording.addCheck(Date.now() / 1000, code); this.send({ type: 'validation', code }); });
-    sdk.on('frameSentThrough', () => { s.count++; s.frames.push(performance.now()); });
+    sdk.on('validationStatus', code => {
+      if (code === s.code) return; // the SDK repeats it on every frame
+      s.code = code;
+      s.recording.addCheck(Date.now() / 1000, code);
+      this.send({ type: 'validation', code });
+    });
+    // used is false when the computer was too busy to read that frame
+    sdk.on('frameSentThrough', used => { s.count++; if (!used) s.dropped++; s.frames.push(performance.now()); });
     sdk.on('error', (code, message) => this.fail(sdk, code, message));
     try {
       sdk.useCamera(CameraSelection.byId(device.id), { width: 640, height: 480, fps: 30 });
@@ -99,32 +110,32 @@ class PulseCamera {
   fail(sdk, code, message) {
     if (sdk !== this.sdk) return;
     console.error(`SmartSpectra stopped: code ${code}, ${message}`);
-    this.stop().then(() => this.send({ type: 'stopped', reason: code }));
+    this.stop().then(({ off }) => this.send({ type: 'stopped', reason: code, off }));
   }
 
   async close() {
     const sdk = this.sdk;
-    if (!sdk) return;
+    if (!sdk) return { off: true };
     this.sdk = null;
     clearInterval(this.timer);
-    try {
-      await limit(sdk.stopAsync(), 4000);
-      await limit(sdk.destroy(), 4000);
-    } catch (error) { console.error(`SmartSpectra did not close cleanly: ${error.message}`); }
+    // Destroy runs even when stop fails, so a problem there cannot leave the camera on
+    await finished(sdk.stopAsync(), 4000);
+    const off = await finished(sdk.destroy(), 4000);
     await this.restore?.();
     this.report();
+    return { off };
   }
 
   // One line of numbers for the terminal, to check a session without opening the panel.
   report() {
     const s = this.session, length = Date.now() / 1000 - s.start, delay = s.delays.toSorted((a, b) => a - b)[s.delays.length >> 1];
-    console.log(`Camera session: ${length.toFixed(0)} s, ${(s.count / length).toFixed(1)} frames per second on average, ` +
+    console.log(`Camera session: ${length.toFixed(0)} s, ${(s.count / length).toFixed(1)} frames per second on average${s.dropped ? ` (${(100 * s.dropped / s.count).toFixed(0)}% not read)` : ''}, ` +
       (s.firstPulse === null ? 'no pulse found' : `first pulse after ${s.firstPulse.toFixed(1)} s, last pulse ${s.rate.v.toFixed(0)} (confidence ${s.rate.confidence.toFixed(0)})`) +
       (delay === undefined ? ', no wave' : `, wave ${delay.toFixed(1)} s late`));
     const score = s.recording.score;
     if (score) console.log(`Score: ${score.onTime} of ${score.pushes} pushes on time, typical distance ${score.medianMs ?? '–'} ms, ${score.followed} more only followed the rate`);
     try {
-      const file = s.recording.save();
+      const file = s.recording.save(this.folder);
       if (file) console.log(`Numbers saved in ${path.join('sessions', path.basename(file))}`);
     } catch (error) { console.error(`The session was not saved: ${error.message}`); }
   }

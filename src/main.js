@@ -2,7 +2,8 @@
 const { app, BrowserWindow, Menu, ipcMain, session } = require('electron');
 const path = require('node:path');
 const { PulseCamera } = require('./camera');
-const { lastSession } = require('./sessions');
+const { readKey } = require('./key');
+const { lastSession, NOTES } = require('./sessions');
 
 const windowed = process.argv.includes('--windowed');
 let win = null;
@@ -39,20 +40,16 @@ function openWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
-function readKey() {
-  // Read on every try, so a key added to .env works without a restart.
-  try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch { /* no .env yet */ }
-  return process.env.SMARTSPECTRA_API_KEY?.trim();
-}
 const fromOurPage = event => event.senderFrame === win?.webContents.mainFrame;
 ipcMain.handle('camera:start', event => fromOurPage(event) ? camera.start(readKey()) : { ok: false });
 ipcMain.handle('camera:stop', (event, score) => {
   if (!fromOurPage(event)) return;
   const number = name => Number.isFinite(score?.[name]) ? score[name] : null;
-  if (score) camera.setScore({ pushes: number('pushes'), onTime: number('onTime'), medianMs: number('medianMs'), followed: number('followed') });
+  if (score) camera.setScore({ pushes: number('pushes'), onTime: number('onTime'), medianMs: number('medianMs'), followed: number('followed'), unchecked: number('unchecked') });
   return camera.stop();
 });
 ipcMain.on('camera:push', (event, t, locked) => { if (fromOurPage(event) && Number.isFinite(t)) camera.addPush(t, !!locked); });
+ipcMain.on('camera:note', (event, t, kind) => { if (fromOurPage(event) && Number.isFinite(t) && NOTES.includes(kind)) camera.addNote(t, kind); });
 ipcMain.handle('sessions:last', event => fromOurPage(event) ? lastSession() : null);
 
 app.whenReady().then(() => {

@@ -30,7 +30,8 @@ test('a clear pulse: quiet first beats, then "Every push is your heartbeat."', (
   const r = play(), first = r.pushes[0];
   assert.equal(r.says(first - .5), 'Finding your heart…');
   assert.equal(r.says(first + 1.5), '');
-  assert.equal(r.says(first + 5), 'Every push is your heartbeat.');
+  assert.equal(r.says(first + 3.5), 'Following your pulse rate.', 'claimed before checking');
+  assert.equal(r.says(first + 12), 'Every push is your heartbeat.');
   const { pushes, onTime } = r.ride.score();
   assert.ok(pushes > 40 && onTime / pushes > .9, `${onTime} of ${pushes}`);
 });
@@ -41,6 +42,12 @@ test('a doubtful pulse never claims to be the heartbeat', () => {
   assert.ok(r.captions.every(c => c.words !== 'Every push is your heartbeat.'));
   assert.equal(r.says(r.pushes[0] + 5), 'Following your pulse rate.');
   assert.match(scoreWords(r.ride.score()), /^No clear heartbeat to score this time\. \d+ more only followed your pulse rate\.$/);
+});
+
+test('a clear pulse is not enough: it claims a push only after 4 of its own have landed', () => {
+  const r = play({ trustAfter: 0 }), claimed = r.captions.find(c => c.words === 'Every push is your heartbeat.').t;
+  // The wave shows a beat 1.4 s late and the clock waits 1 s more to be sure of it
+  assert.ok(r.pushes.filter(t => t < claimed - 2.4).length >= 4, `claimed ${(claimed - r.pushes[0]).toFixed(1)} s after the first push`);
 });
 
 test('no pulse, no push', () => {
@@ -54,6 +61,26 @@ test('when the face goes away the pushes stop at once and the reason shows', () 
   assert.deepEqual(r.pushes.filter(t => t > 30.6 && t < 41), []);
   assert.equal(r.says(35), 'I can’t see your face. Sit in front of the camera.');
   assert.ok(r.pushes.some(t => t > 41 && t < 50), 'never came back');
+});
+
+test('when SmartSpectra stops giving a pulse rate the pushes stop, even if the wave goes on', () => {
+  const r = play({ noRate: t => t > 35 });
+  assert.ok(r.pushes.some(t => t > 34 && t < 36));
+  assert.deepEqual(r.pushes.filter(t => t > 41), []);
+  assert.equal(r.says(50), 'Finding your heart…');
+});
+
+test('does not guess when the camera and the computer do not share a clock', () => {
+  const ride = new Ride(), { packets } = pretendPackets();
+  ride.clear(EPOCH);
+  for (const p of packets) { ride.take({ type: 'pulse', ...p }, EPOCH + p.now); assert.equal(ride.tick(EPOCH + p.now), false); }
+});
+
+test('a wave sample that arrives twice is kept once', () => {
+  const ride = new Ride(), wave = [0, .032, .064].map(t => ({ t: EPOCH + t, v: t, confidence: 95, stable: true }));
+  ride.clear(EPOCH);
+  for (let i = 0; i < 2; i++) ride.take({ type: 'pulse', now: EPOCH + 1, rate: [], wave }, EPOCH + 1);
+  assert.equal(ride.reading.wave.length, 3);
 });
 
 test('a frozen window does not play the missed beats in a burst', () => {

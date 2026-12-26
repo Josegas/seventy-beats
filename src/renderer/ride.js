@@ -21,6 +21,7 @@ export class Ride {
   take(message, now) {
     this.reading.take(message, now);
     if (message.type !== 'pulse' || this.reading.code === NO_FACE) return;
+    if (Math.abs(this.reading.delay) > 10) return; // the SDK's clock is not this computer's clock: no guess is safe
     for (const r of message.rate) this.clock.addRate({ t: r.t, bpm: r.v, confidence: r.confidence });
     if (message.wave.length) this.clock.addWave(message.wave.map(p => ({ t: p.t, v: p.v })), now);
   }
@@ -28,12 +29,12 @@ export class Ride {
   // Call every frame. True on the frame where the heart should push.
   tick(now) {
     const c = this.clock, r = this.reading;
-    if (now - r.waveAt > 3 || (r.code === NO_FACE && now - r.codeAt > .5)) { if (c.next !== null) c.drop(); return false; }
+    if (now - r.waveAt > 3 || now - r.rateAt > 5 || (r.code === NO_FACE && now - r.codeAt > .5)) { if (c.next !== null) c.drop(); return false; }
     // After a frozen window, skip the beats that were missed. Never play them in a burst.
     if (c.next !== null && now - c.next > .3) c.next += Math.ceil((now - c.next) / c.period) * c.period;
-    // "Sure" changes only when the clock keeps the new answer for a second, so the text does not flicker
-    if (c.locked === this.sure) this.doubtAt = null;
-    else if (now - (this.doubtAt ??= now) > 1) { this.sure = c.locked; this.sureAt = now; this.doubtAt = null; }
+    // "Sure" takes 2 steady seconds to win and 1 to lose, so the text does not flicker
+    if (c.proven === this.sure) this.doubtAt = null;
+    else if (now - (this.doubtAt ??= now) > (c.proven ? 2 : 1)) { this.sure = c.proven; this.sureAt = now; this.doubtAt = null; }
     if (!c.tick(now)) return false;
     if (now - this.last > 3) this.first = now;
     this.last = now;
@@ -52,7 +53,7 @@ export class Ride {
   // Only pushes made on a clear pulse are scored. The others are counted apart, not hidden.
   score() {
     const s = this.clock.score();
-    return { pushes: s.pushes, onTime: s.onTime, medianMs: s.pushes ? s.medianMs : null, followed: this.clock.fired.filter(f => !f.locked).length };
+    return { ...s, medianMs: s.pushes ? s.medianMs : null, followed: this.clock.fired.filter(f => !f.locked).length };
   }
 }
 

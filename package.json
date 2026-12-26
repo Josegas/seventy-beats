@@ -6,7 +6,8 @@
   "main": "src/main.js",
   "scripts": {
     "start": "node scripts/start.mjs",
-    "test": "node --test \"test/*.test.mjs\""
+    "test": "node --test \"test/*.test.mjs\"",
+    "results": "node scripts/results.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

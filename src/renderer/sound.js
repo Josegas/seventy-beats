@@ -16,6 +16,8 @@ export class HeartSound {
     noise.start();
   }
 
+  mute(on) { this.out.gain.setTargetAtTime(on ? 0 : .9, this.c.currentTime, .02); }
+
   thump(at, from, to, level) {
     const c = this.c, o = new OscillatorNode(c, { type: 'sine', frequency: from }), g = new GainNode(c, { gain: 0 });
     o.frequency.setValueAtTime(from, at);

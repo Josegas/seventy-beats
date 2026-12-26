@@ -28,5 +28,6 @@ const PROBLEMS = {
   7: 'The camera is not available. Close other apps that use it and try again.',
   13: 'This Presage key cannot read pulse.',
   14: 'The camera was too slow for a good reading. Add light in front of you and try again.',
+  'still-on': 'The camera did not confirm that it is off. Quit the app to be sure.',
 };
 export const problem = reason => PROBLEMS[reason] ?? `The reading stopped (code ${reason ?? 'unknown'}). Try again.`;

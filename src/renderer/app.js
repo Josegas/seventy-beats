@@ -14,7 +14,7 @@ const sound = new HeartSound();
 const ride = new Ride();
 const start = performance.now();
 const clock = () => (performance.now() - start) / 1000;
-const epoch = () => (performance.timeOrigin + performance.now()) / 1000;
+const epoch = () => Date.now() / 1000; // same clock as the SDK. performance.now() stops while a laptop sleeps
 
 // ---------- modes
 const MODES = {
@@ -36,11 +36,15 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   $('result').textContent = result;
   $('result').hidden = !result;
   if (name === 'ask') offerReplay();
+  setBlind(false);
   setRate(0);
   first = null; last = -Infinity;
   setCaption('');
   wake();
 }
+
+// Hides the ride for the neck test. Seeing or hearing the pushes would move your finger.
+function setBlind(on) { document.body.classList.toggle('blind', on); sound.mute(on); }
 
 $('simulate').addEventListener('click', () => { $('simulate').blur(); setMode('simulated'); });
 $('turn-on').addEventListener('click', async () => {
@@ -57,18 +61,20 @@ $('turn-on').addEventListener('click', async () => {
 async function leave() {
   if (leaving || mode === 'ask') return;
   leaving = true;
+  let trouble = '';
   const from = mode, score = ride.score(), result = from === 'simulated' ? '' : scoreWords(score);
   if (from === 'live') {
     $('leave').textContent = 'Turning off…';
-    await window.camera.stop(score).catch(() => {});
+    const { off } = await window.camera.stop(score).catch(() => ({ off: false }));
+    if (!off) trouble = problem('still-on');
   }
   leaving = false;
-  if (mode === from) setMode('ask', { result: from === 'replay' ? `Replay: ${result}` : result });
+  if (mode === from) setMode('ask', { trouble, result: from === 'replay' ? `Replay: ${result}` : result });
 }
 $('leave').addEventListener('click', () => { $('leave').blur(); leave(); });
 window.camera.onNumbers(message => {
   if (message.type !== 'stopped') { if (mode !== 'replay') ride.take(message, epoch()); return; }
-  setMode('ask', { trouble: problem(message.reason), result: ride.clock.fired.length ? scoreWords(ride.score()) : '' });
+  setMode('ask', { trouble: problem(message.off ? message.reason : 'still-on'), result: ride.clock.fired.length ? scoreWords(ride.score()) : '' });
 });
 
 // ---------- replay of the last saved ride
@@ -131,7 +137,16 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (mode === 'ask') window.close(); else leave(); return; }
   if (mode === 'ask') { if (e.key.toLowerCase() === 'r') startReplay(); return; }
   if (e.key.toLowerCase() === 'd') { $('panel').hidden = !$('panel').hidden; panelAt = 0; }
-  if (mode !== 'simulated' || e.target.closest?.('button')) return;
+  if (e.target.closest?.('button')) return;
+  if (mode === 'live') {
+    const blind = document.body.classList.contains('blind');
+    const note = { ' ': 'tap', m: 'mark', b: blind ? 'see' : 'blind' }[e.key.toLowerCase()];
+    if (!note) return;
+    e.preventDefault();
+    if (e.key.toLowerCase() === 'b') setBlind(!blind);
+    window.camera.note(epoch() - (performance.now() - e.timeStamp) / 1000, note); // when the key went down
+  }
+  if (mode !== 'simulated') return;
   if (e.code === 'Space') { e.preventDefault(); beat(clock()); if (bpm) next = last + 60 / bpm; }
   else if (e.key === '1') setRate(70);
   else if (e.key === '2') setRate(105);
@@ -165,6 +180,7 @@ function updatePanel(now) {
       `wave        ${show(live.delay, 2)} s late`,
       `beat clock  ${ride.clock.next === null ? 'waiting' : ride.clock.locked ? 'on a clear pulse' : 'following the rate'}`,
       `pushes      ${score.onTime} of ${score.pushes} on time, typical ${show(score.medianMs, 0, ' ms')}`);
+    if (mode === 'live') lines.push('test keys   B: blind, Space: a beat you feel, M: mark');
     drawWave($('wave'), live.wave);
   }
   lines.push(`card        ${card.match(/NVIDIA GeForce[^/(]*|Intel[^,(]*|AMD[^,(]*|Apple[^,(]*/)?.[0].trim() ?? card}`);
@@ -182,7 +198,7 @@ function frame(now) {
   while (frames[0] < now - 5000) frames.shift();
   const t = clock(), e = epoch();
   if (mode === 'replay') for (const message of replay.due(e)) ride.take(message, e);
-  if ((mode === 'live' || mode === 'replay') && ride.tick(e)) {
+  if ((mode === 'live' || mode === 'replay') && !leaving && ride.tick(e)) {
     beat(t);
     if (mode === 'live') window.camera.pushed(e, ride.clock.fired.at(-1).locked);
   }
