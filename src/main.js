@@ -2,6 +2,7 @@
 const { app, BrowserWindow, Menu, ipcMain, session } = require('electron');
 const path = require('node:path');
 const { PulseCamera } = require('./camera');
+const { lastSession } = require('./sessions');
 
 const windowed = process.argv.includes('--windowed');
 let win = null;
@@ -30,7 +31,6 @@ function openWindow() {
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat || input.control || input.alt || input.meta) return;
     if (input.key.toLowerCase() === 'f') { win.setFullScreen(!win.isFullScreen()); event.preventDefault(); }
-    if (input.key === 'Escape') { app.quit(); event.preventDefault(); }
   });
   // The page is local. Nothing may open or load another one, and the page itself never gets the camera.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -46,7 +46,14 @@ function readKey() {
 }
 const fromOurPage = event => event.senderFrame === win?.webContents.mainFrame;
 ipcMain.handle('camera:start', event => fromOurPage(event) ? camera.start(readKey()) : { ok: false });
-ipcMain.handle('camera:stop', event => { if (fromOurPage(event)) return camera.stop(); });
+ipcMain.handle('camera:stop', (event, score) => {
+  if (!fromOurPage(event)) return;
+  const number = name => Number.isFinite(score?.[name]) ? score[name] : null;
+  if (score) camera.setScore({ pushes: number('pushes'), onTime: number('onTime'), medianMs: number('medianMs'), followed: number('followed') });
+  return camera.stop();
+});
+ipcMain.on('camera:push', (event, t, locked) => { if (fromOurPage(event) && Number.isFinite(t)) camera.addPush(t, !!locked); });
+ipcMain.handle('sessions:last', event => fromOurPage(event) ? lastSession() : null);
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);

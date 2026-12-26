@@ -22,6 +22,7 @@ body.ask #ask { display: flex; }
 #ask code { font: .92em ui-monospace, monospace; }
 #ask .buttons { display: flex; flex-wrap: wrap; gap: .8em; margin-top: .4em; }
 #ask .tip { opacity: .8; }
+#result { padding: .7em 1em; border-left: 3px solid #ffc34d; background: rgba(70, 40, 6, .5); }
 #problem { padding: .7em 1em; border-left: 3px solid #ff7a5c; background: rgba(90, 16, 10, .55); }
 
 /* While riding */
@@ -37,4 +38,4 @@ body.idle #keys { opacity: 0; }
 #panel { position: fixed; top: 1.6vh; right: 1.4vw; padding: .8em 1em; background: rgba(0, 0, 0, .6); border-radius: 6px; }
 #panel pre { margin: 0; font: max(13px, 1.5vh)/1.5 ui-monospace, monospace; }
 #panel canvas { display: block; margin-top: .6em; width: 420px; max-width: 100%; }
-body.ask #corner, body.ask #caption, body.ask #keys, body.ask #panel, body:not(.live) #wave { display: none; }
+body.ask #corner, body.ask #caption, body.ask #keys, body.ask #panel, body.simulated #wave { display: none; }

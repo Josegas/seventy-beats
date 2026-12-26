@@ -44,6 +44,9 @@ class PulseCamera {
 
   start(apiKey) { return this.queue(() => this.open(apiKey)); }
   stop() { return this.queue(() => this.close()); }
+  // The window decides when to push and how well it did. Both are saved with the session.
+  addPush(t, locked) { if (this.sdk) this.session.recording.addPush(t, locked); }
+  setScore(score) { if (this.sdk) this.session.recording.score = score; }
   queue(job) { return this.busy = this.busy.then(job, job); }
 
   async open(apiKey) {
@@ -118,6 +121,8 @@ class PulseCamera {
     console.log(`Camera session: ${length.toFixed(0)} s, ${(s.count / length).toFixed(1)} frames per second on average, ` +
       (s.firstPulse === null ? 'no pulse found' : `first pulse after ${s.firstPulse.toFixed(1)} s, last pulse ${s.rate.v.toFixed(0)} (confidence ${s.rate.confidence.toFixed(0)})`) +
       (delay === undefined ? ', no wave' : `, wave ${delay.toFixed(1)} s late`));
+    const score = s.recording.score;
+    if (score) console.log(`Score: ${score.onTime} of ${score.pushes} pushes on time, typical distance ${score.medianMs ?? '–'} ms, ${score.followed} more only followed the rate`);
     try {
       const file = s.recording.save();
       if (file) console.log(`Numbers saved in ${path.join('sessions', path.basename(file))}`);

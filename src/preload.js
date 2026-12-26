@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('camera', {
   start: () => ipcRenderer.invoke('camera:start'),
-  stop: () => ipcRenderer.invoke('camera:stop'),
+  stop: score => ipcRenderer.invoke('camera:stop', score),
+  pushed: (t, locked) => ipcRenderer.send('camera:push', t, locked),
+  lastSession: () => ipcRenderer.invoke('sessions:last'),
   onNumbers: listener => { ipcRenderer.on('camera:numbers', (_event, message) => listener(message)); },
 });
