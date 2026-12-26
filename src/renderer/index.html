@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p2wJOWN8rB9YvERkPNjvIDxkJTxs+fOHzf3zG8iFAQc='; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'">
+<title>Seventy Beats</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+</head>
+<body class="ask">
+<div id="stage"></div>
+
+<main id="ask">
+  <h1>Ride your own heartbeat</h1>
+  <p>You travel inside an artery. The camera finds your pulse, and your heart will push you forward.</p>
+  <ul>
+    <li><b>What it reads:</b> your pulse, from tiny color changes in your face.</li>
+    <li><b>Your video stays here:</b> it is processed on this computer. This app does not save it or send it.</li>
+    <li><b>What goes online:</b> Presage, the pulse software, checks this app's key and counts camera time. Telemetry is off.</li>
+    <li><b>You are in control:</b> the button to turn the camera off is always on screen.</li>
+  </ul>
+  <p id="problem" role="alert" hidden></p>
+  <div class="buttons">
+    <button id="turn-on" class="main">Turn on my camera</button>
+    <button id="simulate">Try it with a simulated heart</button>
+  </div>
+  <p class="tip">Sit still, face a lamp, and keep your face and shoulders in view.</p>
+</main>
+
+<header id="corner"><span id="mode"></span><button id="leave"></button></header>
+<p id="caption" role="status"></p>
+<p id="keys"></p>
+<p id="notice">Illustration, not to scale. Not a medical device.</p>
+<aside id="panel" hidden><pre id="numbers"></pre><canvas id="wave" width="420" height="90"></canvas></aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

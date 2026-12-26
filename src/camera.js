@@ -1,0 +1,118 @@
+// The camera lives here, in the main process. Video never reaches the window: only numbers do.
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const { SmartSpectraSDK, CameraSelection, MetricType, SmartSpectraErrorCode } = require('@smartspectra/node-sdk');
+// The root decodeMetrics can return raw bytes. This one always decodes.
+const { decodeMetrics } = require('@smartspectra/node-sdk/messages');
+
+const run = promisify(execFile);
+const seconds = timestamp => Number(String(timestamp)) / 1e6; // epoch microseconds, as Long or text
+const reading = m => ({ t: seconds(m.timestamp), v: m.value, confidence: m.confidence, stable: !!m.stable });
+const limit = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
+
+// ---------- Linux camera settings
+// The SDK locks exposure and white balance and does not give them back, so the next session can be almost black.
+// Webcams may also slow down in dim light to brighten the image, and the SDK needs a steady 30 frames per second.
+const AUTO = { auto_exposure: 3, exposure_auto: 3, white_balance_automatic: 1, white_balance_temperature_auto: 1 };
+const SLOW_IN_DIM_LIGHT = ['exposure_dynamic_framerate', 'exposure_auto_priority'];
+
+async function readControls(device) {
+  const { stdout } = await run('v4l2-ctl', ['-d', device, '--list-ctrls'], { timeout: 3000 });
+  return Object.fromEntries([...stdout.matchAll(/^\s*(\w+) 0x\w+ .*?\bvalue=(-?\d+)/gm)].map(m => [m[1], Number(m[2])]));
+}
+async function setControls(device, wanted) {
+  for (const [name, value] of Object.entries(wanted)) {
+    await run('v4l2-ctl', ['-d', device, '-c', `${name}=${value}`], { timeout: 3000 }).catch(() => {});
+  }
+}
+// Returns a function that puts the camera back as it was, always with automatic exposure.
+async function prepareControls(device) {
+  if (process.platform !== 'linux') return async () => {};
+  let found;
+  try { found = await readControls(device); } catch { return async () => {}; } // v4l2-ctl is optional
+  const auto = Object.fromEntries(Object.entries(AUTO).filter(([name]) => name in found));
+  const slow = SLOW_IN_DIM_LIGHT.filter(name => name in found);
+  await setControls(device, { ...auto, ...Object.fromEntries(slow.map(name => [name, 0])) });
+  return () => setControls(device, { ...auto, ...Object.fromEntries(slow.map(name => [name, found[name]])) });
+}
+
+// ---------- one camera session at a time
+class PulseCamera {
+  constructor(send) { this.send = send; this.sdk = null; this.busy = Promise.resolve(); }
+
+  start(apiKey) { return this.queue(() => this.open(apiKey)); }
+  stop() { return this.queue(() => this.close()); }
+  queue(job) { return this.busy = this.busy.then(job, job); }
+
+  async open(apiKey) {
+    if (this.sdk) return { ok: true };
+    if (!apiKey) return { ok: false, reason: 'no-key' };
+    let device;
+    try { device = SmartSpectraSDK.availableCameras()[0]; } catch { /* treated as no camera */ }
+    if (!device) return { ok: false, reason: 'no-camera' };
+    this.restore = await prepareControls(device.id);
+
+    const s = this.session = { start: Date.now() / 1000, frames: [], count: 0, firstPulse: null, delays: [], rate: null };
+    const sdk = this.sdk = new SmartSpectraSDK({
+      apiKey,
+      requestedMetrics: [MetricType.PULSE_RATE, MetricType.ARTERIAL_PRESSURE_TRACE],
+      enableTelemetry: false,
+    });
+    sdk.on('metrics', buffer => this.onMetrics(s, buffer));
+    sdk.on('validationStatus', code => this.send({ type: 'validation', code }));
+    sdk.on('frameSentThrough', () => { s.count++; s.frames.push(performance.now()); });
+    sdk.on('error', (code, message) => this.fail(sdk, code, message));
+    try {
+      sdk.useCamera(CameraSelection.byId(device.id), { width: 640, height: 480, fps: 30 });
+      sdk.start();
+    } catch (error) {
+      console.error(`SmartSpectra did not start: code ${error.code}, ${error.message}`);
+      await this.close();
+      return { ok: false, reason: error.code ?? SmartSpectraErrorCode.kProcessingFailed };
+    }
+    this.timer = setInterval(() => {
+      const now = performance.now();
+      while (s.frames.length && s.frames[0] < now - 3000) s.frames.shift();
+      this.send({ type: 'camera', fps: s.frames.length > 1 ? 1000 * (s.frames.length - 1) / (s.frames.at(-1) - s.frames[0]) : null });
+    }, 500);
+    return { ok: true };
+  }
+
+  onMetrics(s, buffer) {
+    const cardio = decodeMetrics(buffer).cardio, now = Date.now() / 1000;
+    const rate = (cardio?.pulseRate ?? []).map(reading), wave = (cardio?.arterialPressureTrace ?? []).map(reading);
+    if (!rate.length && !wave.length) return;
+    if (rate.length) { s.firstPulse ??= now - s.start; s.rate = rate.at(-1); }
+    if (wave.length) { s.delays.push(now - wave.at(-1).t); if (s.delays.length > 2000) s.delays.shift(); }
+    this.send({ type: 'pulse', now, rate, wave });
+  }
+
+  fail(sdk, code, message) {
+    if (sdk !== this.sdk) return;
+    console.error(`SmartSpectra stopped: code ${code}, ${message}`);
+    this.stop().then(() => this.send({ type: 'stopped', reason: code }));
+  }
+
+  async close() {
+    const sdk = this.sdk;
+    if (!sdk) return;
+    this.sdk = null;
+    clearInterval(this.timer);
+    try {
+      await limit(sdk.stopAsync(), 4000);
+      await limit(sdk.destroy(), 4000);
+    } catch (error) { console.error(`SmartSpectra did not close cleanly: ${error.message}`); }
+    await this.restore?.();
+    this.report();
+  }
+
+  // One line of numbers for the terminal, to check a session without opening the panel.
+  report() {
+    const s = this.session, length = Date.now() / 1000 - s.start, delay = s.delays.toSorted((a, b) => a - b)[s.delays.length >> 1];
+    console.log(`Camera session: ${length.toFixed(0)} s, ${(s.count / length).toFixed(1)} frames per second on average, ` +
+      (s.firstPulse === null ? 'no pulse found' : `first pulse after ${s.firstPulse.toFixed(1)} s, last pulse ${s.rate.v.toFixed(0)} (confidence ${s.rate.confidence.toFixed(0)})`) +
+      (delay === undefined ? ', no wave' : `, wave ${delay.toFixed(1)} s late`));
+  }
+}
+
+module.exports = { PulseCamera };

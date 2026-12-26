@@ -1,0 +1,65 @@
+// Main process: opens the window and owns the camera.
+const { app, BrowserWindow, Menu, ipcMain, session } = require('electron');
+const path = require('node:path');
+const { PulseCamera } = require('./camera');
+
+const windowed = process.argv.includes('--windowed');
+let win = null;
+
+const camera = new PulseCamera(message => {
+  if (win && !win.isDestroyed()) win.webContents.send('camera:numbers', message);
+});
+
+function openWindow() {
+  win = new BrowserWindow({
+    width: 1440,
+    height: 810,
+    useContentSize: true,
+    fullscreen: !windowed,
+    backgroundColor: '#030001',
+    title: 'Seventy Beats',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      autoplayPolicy: 'no-user-gesture-required',
+      backgroundThrottling: false,
+    },
+  });
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat || input.control || input.alt || input.meta) return;
+    if (input.key.toLowerCase() === 'f') { win.setFullScreen(!win.isFullScreen()); event.preventDefault(); }
+    if (input.key === 'Escape') { app.quit(); event.preventDefault(); }
+  });
+  // The page is local. Nothing may open or load another one, and the page itself never gets the camera.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', event => event.preventDefault());
+  win.webContents.on('render-process-gone', () => camera.stop());
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+}
+
+function readKey() {
+  // Read on every try, so a key added to .env works without a restart.
+  try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch { /* no .env yet */ }
+  return process.env.SMARTSPECTRA_API_KEY?.trim();
+}
+const fromOurPage = event => event.senderFrame === win?.webContents.mainFrame;
+ipcMain.handle('camera:start', event => fromOurPage(event) ? camera.start(readKey()) : { ok: false });
+ipcMain.handle('camera:stop', event => { if (fromOurPage(event)) return camera.stop(); });
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+  openWindow();
+});
+app.on('window-all-closed', () => app.quit());
+
+// Always turn the camera off and give its settings back before leaving.
+let closed = false;
+app.on('before-quit', event => {
+  if (closed) return;
+  event.preventDefault();
+  camera.stop().finally(() => { closed = true; app.quit(); });
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.quit());
