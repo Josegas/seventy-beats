@@ -5,7 +5,7 @@ const path = require('node:path');
 const FOLDER = path.join(__dirname, '..', 'sessions'); // ignored by Git
 
 class Recording {
-  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; }
+  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.score = null; }
   at(t) { return Number((t - this.start).toFixed(4)); } // seconds since the camera was asked to start
   sample(m) { return [this.at(m.t), Number(m.v.toPrecision(6)), Math.round(m.confidence), m.stable ? 1 : 0]; }
 
@@ -14,14 +14,18 @@ class Recording {
   addCheck(now, code) { this.checks.push([this.at(now), code]); }
   addFps(now, fps) { this.fps.push([this.at(now), Number(fps.toFixed(1))]); }
 
+  addPush(t, locked) { this.pushes.push([this.at(t), locked ? 1 : 0]); }
+
   toJSON() {
     return {
       format: 1,
       started: new Date(this.start * 1000).toISOString(),
-      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'] },
+      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'], pushes: ['t', 'onClearPulse'] },
+      score: this.score,
       packets: this.packets,
       checks: this.checks,
       fps: this.fps,
+      pushes: this.pushes,
     };
   }
 
@@ -36,4 +40,17 @@ class Recording {
   }
 }
 
-module.exports = { Recording };
+// The newest saved session that has a pulse, or null.
+function lastSession(folder = FOLDER) {
+  let files = [];
+  try { files = fs.readdirSync(folder).filter(name => name.endsWith('.json')).sort().reverse(); } catch { /* nothing saved yet */ }
+  for (const name of files) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
+      if (saved.format === 1 && saved.packets.some(p => p.rate.length)) return saved;
+    } catch { /* not a session: try the one before */ }
+  }
+  return null;
+}
+
+module.exports = { Recording, lastSession };

@@ -1,0 +1,76 @@
+// The whole path from camera numbers to pushes and words, with a pretend heart. No camera and no window.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { Ride, scoreWords } from '../src/renderer/ride.js';
+import { Replay } from '../src/renderer/replay.js';
+import { pretendPackets } from './pretend-heart.mjs';
+const { Recording } = createRequire(import.meta.url)('../src/sessions.js');
+
+const EPOCH = 1_790_000_000; // the app works with seconds since 1970
+
+// Plays packets into a Ride like the app does.
+function play({ seconds = 60, checks = [[2, 0]], ...options } = {}) {
+  const { beats, packets } = pretendPackets({ seconds, ...options });
+  const ride = new Ride(), recording = new Recording(EPOCH), pushes = [], captions = [];
+  ride.clear(EPOCH);
+  const queue = [...packets], codes = [...checks], shift = list => list.map(m => ({ ...m, t: EPOCH + m.t }));
+  for (let t = 0; t < seconds; t += 1 / 72) {
+    const now = EPOCH + t;
+    while (codes.length && codes[0][0] <= t) { const [, code] = codes.shift(); recording.addCheck(now, code); ride.take({ type: 'validation', code }, now); }
+    while (queue.length && queue[0].now <= t) { const p = queue.shift(), rate = shift(p.rate), wave = shift(p.wave); recording.addPulse(now, rate, wave); ride.take({ type: 'pulse', now, rate, wave }, now); }
+    if (ride.tick(now)) pushes.push(t);
+    const words = ride.caption(now);
+    if (words !== captions.at(-1)?.words) captions.push({ t, words });
+  }
+  return { ride, beats, pushes, captions, saved: JSON.parse(JSON.stringify(recording)), says: t => captions.findLast(c => c.t <= t).words };
+}
+
+test('a clear pulse: quiet first beats, then "Every push is your heartbeat."', () => {
+  const r = play(), first = r.pushes[0];
+  assert.equal(r.says(first - .5), 'Finding your heart…');
+  assert.equal(r.says(first + 1.5), '');
+  assert.equal(r.says(first + 5), 'Every push is your heartbeat.');
+  const { pushes, onTime } = r.ride.score();
+  assert.ok(pushes > 40 && onTime / pushes > .9, `${onTime} of ${pushes}`);
+});
+
+test('a doubtful pulse never claims to be the heartbeat', () => {
+  const r = play({ noise: 1.5, confidence: 58 });
+  assert.ok(r.pushes.length > 20);
+  assert.ok(r.captions.every(c => c.words !== 'Every push is your heartbeat.'));
+  assert.equal(r.says(r.pushes[0] + 5), 'Following your pulse rate.');
+  assert.match(scoreWords(r.ride.score()), /^No clear heartbeat to score this time\. \d+ more only followed your pulse rate\.$/);
+});
+
+test('no pulse, no push', () => {
+  const r = play({ gone: () => true });
+  assert.deepEqual(r.pushes, []);
+  assert.equal(r.says(59), 'Finding your heart…');
+});
+
+test('when the face goes away the pushes stop at once and the reason shows', () => {
+  const r = play({ checks: [[2, 0], [30, 1], [40, 0]], gone: t => t > 30 && t < 40 });
+  assert.deepEqual(r.pushes.filter(t => t > 30.6 && t < 41), []);
+  assert.equal(r.says(35), 'I can’t see your face. Sit in front of the camera.');
+  assert.ok(r.pushes.some(t => t > 41 && t < 50), 'never came back');
+});
+
+test('a frozen window does not play the missed beats in a burst', () => {
+  const { ride } = play(), thaw = EPOCH + 60 + 2.6; // frozen for 2.6 s, about three beats
+  let pushes = 0;
+  for (let i = 0; i < 14; i++) if (ride.tick(thaw + i / 72)) pushes++;
+  assert.ok(pushes <= 1, `${pushes} pushes in a fifth of a second`);
+});
+
+test('a replay gives the same ride as the saved one', () => {
+  const live = play(), start = EPOCH + 5000, ride = new Ride(), replay = new Replay(live.saved, start), pushes = [];
+  ride.clear(start);
+  for (let now = start; !replay.done(now); now += 1 / 72) {
+    for (const message of replay.due(now)) ride.take(message, now);
+    if (ride.tick(now)) pushes.push(now - replay.base);
+  }
+  assert.ok(Math.abs(pushes.length - live.pushes.length) <= 2, `${pushes.length} against ${live.pushes.length}`);
+  const far = pushes.filter(t => t < 59 && Math.min(...live.pushes.map(p => Math.abs(p - t))) > .05);
+  assert.deepEqual(far, []);
+});
