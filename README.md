@@ -39,7 +39,7 @@ No key? Choose **Try it with a simulated heart**.
 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
 - Video is processed on your computer. This app does not save it or send it. The camera runs in Electron's main process, and only numbers reach the window.
-- Nothing is saved yet: pulse readings are gone when you quit.
+- Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, camera speed and camera warnings. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 
 ## Credits

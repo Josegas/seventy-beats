@@ -1,9 +1,11 @@
 // The camera lives here, in the main process. Video never reaches the window: only numbers do.
 const { execFile } = require('node:child_process');
+const path = require('node:path');
 const { promisify } = require('node:util');
 const { SmartSpectraSDK, CameraSelection, MetricType, SmartSpectraErrorCode } = require('@smartspectra/node-sdk');
 // The root decodeMetrics can return raw bytes. This one always decodes.
 const { decodeMetrics } = require('@smartspectra/node-sdk/messages');
+const { Recording } = require('./sessions');
 
 const run = promisify(execFile);
 const seconds = timestamp => Number(String(timestamp)) / 1e6; // epoch microseconds, as Long or text
@@ -52,14 +54,15 @@ class PulseCamera {
     if (!device) return { ok: false, reason: 'no-camera' };
     this.restore = await prepareControls(device.id);
 
-    const s = this.session = { start: Date.now() / 1000, frames: [], count: 0, firstPulse: null, delays: [], rate: null };
+    const begin = Date.now() / 1000;
+    const s = this.session = { start: begin, recording: new Recording(begin), frames: [], count: 0, firstPulse: null, delays: [], rate: null };
     const sdk = this.sdk = new SmartSpectraSDK({
       apiKey,
       requestedMetrics: [MetricType.PULSE_RATE, MetricType.ARTERIAL_PRESSURE_TRACE],
       enableTelemetry: false,
     });
     sdk.on('metrics', buffer => this.onMetrics(s, buffer));
-    sdk.on('validationStatus', code => this.send({ type: 'validation', code }));
+    sdk.on('validationStatus', code => { s.recording.addCheck(Date.now() / 1000, code); this.send({ type: 'validation', code }); });
     sdk.on('frameSentThrough', () => { s.count++; s.frames.push(performance.now()); });
     sdk.on('error', (code, message) => this.fail(sdk, code, message));
     try {
@@ -73,7 +76,9 @@ class PulseCamera {
     this.timer = setInterval(() => {
       const now = performance.now();
       while (s.frames.length && s.frames[0] < now - 3000) s.frames.shift();
-      this.send({ type: 'camera', fps: s.frames.length > 1 ? 1000 * (s.frames.length - 1) / (s.frames.at(-1) - s.frames[0]) : null });
+      const fps = s.frames.length > 1 ? 1000 * (s.frames.length - 1) / (s.frames.at(-1) - s.frames[0]) : null;
+      if (fps !== null) s.recording.addFps(Date.now() / 1000, fps);
+      this.send({ type: 'camera', fps });
     }, 500);
     return { ok: true };
   }
@@ -84,6 +89,7 @@ class PulseCamera {
     if (!rate.length && !wave.length) return;
     if (rate.length) { s.firstPulse ??= now - s.start; s.rate = rate.at(-1); }
     if (wave.length) { s.delays.push(now - wave.at(-1).t); if (s.delays.length > 2000) s.delays.shift(); }
+    s.recording.addPulse(now, rate, wave);
     this.send({ type: 'pulse', now, rate, wave });
   }
 
@@ -112,6 +118,10 @@ class PulseCamera {
     console.log(`Camera session: ${length.toFixed(0)} s, ${(s.count / length).toFixed(1)} frames per second on average, ` +
       (s.firstPulse === null ? 'no pulse found' : `first pulse after ${s.firstPulse.toFixed(1)} s, last pulse ${s.rate.v.toFixed(0)} (confidence ${s.rate.confidence.toFixed(0)})`) +
       (delay === undefined ? ', no wave' : `, wave ${delay.toFixed(1)} s late`));
+    try {
+      const file = s.recording.save();
+      if (file) console.log(`Numbers saved in ${path.join('sessions', path.basename(file))}`);
+    } catch (error) { console.error(`The session was not saved: ${error.message}`); }
   }
 }
 
