@@ -1,0 +1,14 @@
+# Secrets and personal readings never leave this computer
+.env
+.env.*
+!.env.example
+sessions/
+
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Private working notes and reference files
+PLAN.md
+referencia/
