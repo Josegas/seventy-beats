@@ -19,6 +19,16 @@ test('a steady tapper that ignores the heart does not pass', () => {
   assert.ok(r.onTime / 55 < .6, `${r.onTime} of 55`);
 });
 
+test('says why a session has no pulse', () => {
+  const m = measure({ packets: [], checks: [[2, 0], [2.02, 7], [12, 5], [14, 7], [20, 5]], fps: [[22, 30]], pushes: [], score: { pushes: 0 } });
+  assert.match(report(m), /camera says   ChestNotVisible 80%, TooDark 20% [^]*first pulse   never came/);
+});
+
+test('says how long the person was in a good place, in a row', () => {
+  const m = measure({ packets: [], checks: [[2, 0], [5, 7], [9, 0], [12, 5], [12.1, 0], [16, 7]], fps: [[22, 30]], pushes: [], score: { pushes: 0 } });
+  assert.match(report(m), /all good      7\.0 s in a row/);
+});
+
 test('reads the neck test, the marks and the stops of a saved session', () => {
   const kept = pushes.filter(t => t < 30 || t > 42), rate = t => [t, t < 30 ? 70 : 90, 95, 1];
   const saved = {

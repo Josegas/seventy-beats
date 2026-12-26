@@ -61,7 +61,20 @@ Measured with the simulated heart while another program was using the same graph
 
 ## What went wrong
 
-Found while reviewing the code, before the first real ride, and fixed:
+The first two tries with a real person found no pulse. The key and the camera worked, at 30 frames per second.
+In two public recordings the first pulse came 12 to 16 seconds after the last camera warning. These tries never got that long without one:
+
+| Try | Length | What SmartSpectra said | Longest time without a warning |
+| --- | --- | --- | --- |
+| 1 | 40 s | Chest not visible 91%, too dark 9% | 0 s |
+| 2 | 178 s | Chest not visible 65%, face too high 15%, too dark 13%, fine 5%, other 2% | 4 s |
+
+- In the first try the person could not see what the camera saw. Now the app shows the picture, with an outline to sit in, until it finds the pulse.
+- The second try jumped 50 times between "face too high" and "chest not visible". Most likely the person sat too close for both to fit. The app asked them to tilt the screen down, then the camera up, in circles, and its words changed 62 times.
+  Now it says to move back, keeps each warning for at least 2 seconds unless things get better, and a bar counts the good seconds in a row. With the numbers of that same try, the words change 16 times.
+- After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
+
+Found while reviewing the code, before that first try, and fixed:
 
 - A key corrected in `.env` was ignored until the app was restarted.
 - If the SDK failed to stop, the app skipped the step that closes the camera. Now it always closes it, and it says so when the camera does not confirm.

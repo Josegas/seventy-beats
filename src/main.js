@@ -9,7 +9,7 @@ const windowed = process.argv.includes('--windowed');
 let win = null;
 
 const camera = new PulseCamera(message => {
-  if (win && !win.isDestroyed()) win.webContents.send('camera:numbers', message);
+  if (win && !win.isDestroyed()) win.webContents.send(message.type === 'picture' ? 'camera:picture' : 'camera:numbers', message);
 });
 
 function openWindow() {
@@ -50,6 +50,7 @@ ipcMain.handle('camera:stop', (event, score) => {
 });
 ipcMain.on('camera:push', (event, t, locked) => { if (fromOurPage(event) && Number.isFinite(t)) camera.addPush(t, !!locked); });
 ipcMain.on('camera:note', (event, t, kind) => { if (fromOurPage(event) && Number.isFinite(t) && NOTES.includes(kind)) camera.addNote(t, kind); });
+ipcMain.on('camera:look', (event, on) => { if (fromOurPage(event)) camera.looking = !!on; });
 ipcMain.handle('sessions:last', event => fromOurPage(event) ? lastSession() : null);
 
 app.whenReady().then(() => {

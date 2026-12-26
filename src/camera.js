@@ -1,4 +1,4 @@
-// The camera lives here, in the main process. Video never reaches the window: only numbers do.
+// The camera lives here, in the main process. The window gets numbers, and a small picture only while it shows one.
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 const { promisify } = require('node:util');
@@ -17,14 +17,15 @@ const finished = (promise, ms) => Promise.race([
 ]);
 
 // ---------- Linux camera settings
-// The SDK locks exposure and white balance and does not give them back, so the next session can be almost black.
+// The SDK changes settings such as exposure and does not give them back, so the next session can be almost black.
 // Webcams may also slow down in dim light to brighten the image, and the SDK needs a steady 30 frames per second.
 const AUTO = { auto_exposure: 3, exposure_auto: 3, white_balance_automatic: 1, white_balance_temperature_auto: 1 };
 const SLOW_IN_DIM_LIGHT = ['exposure_dynamic_framerate', 'exposure_auto_priority'];
 
 async function readControls(device) {
   const { stdout } = await run('v4l2-ctl', ['-d', device, '--list-ctrls'], { timeout: 3000 });
-  return Object.fromEntries([...stdout.matchAll(/^\s*(\w+) 0x\w+ .*?\bvalue=(-?\d+)/gm)].map(m => [m[1], Number(m[2])]));
+  // Inactive ones are left out: the camera is choosing those values by itself
+  return Object.fromEntries([...stdout.matchAll(/^\s*(\w+) 0x\w+ .*?\bvalue=(-?\d+)(?!.*\binactive\b)/gm)].map(m => [m[1], Number(m[2])]));
 }
 async function setControls(device, wanted) {
   for (const [name, value] of Object.entries(wanted)) {
@@ -39,12 +40,32 @@ async function prepareControls(device) {
   const auto = Object.fromEntries(Object.entries(AUTO).filter(([name]) => name in found));
   const slow = SLOW_IN_DIM_LIGHT.filter(name => name in found);
   await setControls(device, { ...auto, ...Object.fromEntries(slow.map(name => [name, 0])) });
-  return () => setControls(device, { ...auto, ...Object.fromEntries(slow.map(name => [name, found[name]])) });
+  return async () => {
+    await setControls(device, auto);
+    const now = await readControls(device).catch(() => ({})), before = Object.entries({ ...found, ...auto });
+    await setControls(device, Object.fromEntries(before.filter(([name, value]) => name in now && now[name] !== value)));
+  };
+}
+
+// ---------- the picture people use to place themselves
+// For each PixelFormat: where red, green and blue are in a pixel, and how many bytes to the next one.
+// The last three start with brightness, so they give a gray picture.
+const PIXELS = [[0, 1, 2, 3], [2, 1, 0, 3], [0, 1, 2, 4], [2, 1, 0, 4], [0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 2]];
+// A copy of one camera frame, about 320 pixels wide.
+function smallPicture(frame, width, height, stride, format) {
+  const [r, g, b, size] = PIXELS[format], step = Math.max(1, Math.round(width / 320));
+  const w = Math.floor(width / step), h = Math.floor(height / step), pixels = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let y = 0, to = 0; y < h; y++) {
+    for (let x = 0, from = y * step * stride; x < w; x++, from += step * size, to += 4) {
+      pixels[to] = frame[from + r]; pixels[to + 1] = frame[from + g]; pixels[to + 2] = frame[from + b];
+    }
+  }
+  return { type: 'picture', width: w, height: h, pixels };
 }
 
 // ---------- one camera session at a time
 class PulseCamera {
-  constructor(send, folder) { this.send = send; this.folder = folder; this.sdk = null; this.busy = Promise.resolve(); }
+  constructor(send, folder) { this.send = send; this.folder = folder; this.sdk = null; this.looking = false; this.busy = Promise.resolve(); }
 
   start(apiKey) { return this.queue(() => this.open(apiKey)); }
   stop() { return this.queue(() => this.close()); }
@@ -78,6 +99,14 @@ class PulseCamera {
     });
     // used is false when the computer was too busy to read that frame
     sdk.on('frameSentThrough', used => { s.count++; if (!used) s.dropped++; s.frames.push(performance.now()); });
+    // The picture is copied only while the window shows it, 15 times per second. It is never saved.
+    let shownAt = -Infinity;
+    sdk.on('videoOutput', (...frame) => {
+      const now = performance.now();
+      if (!this.looking || sdk !== this.sdk || now - shownAt < 60) return;
+      shownAt = now;
+      this.send(smallPicture(...frame));
+    });
     sdk.on('error', (code, message) => this.fail(sdk, code, message));
     try {
       sdk.useCamera(CameraSelection.byId(device.id), { width: 640, height: 480, fps: 30 });

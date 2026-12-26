@@ -4,8 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LiveReading } from '../src/renderer/live.js';
 import { Replay } from '../src/renderer/replay.js';
 import { Ride } from '../src/renderer/ride.js';
+import { VALIDATION } from '../src/renderer/words.js';
 
 const ON_TIME = .15;
 const median = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
@@ -50,8 +52,16 @@ export function measure({ packets, pushes, fps, checks, notes = [], score }) {
     const mark = marks.findLast(m => m < last + 3 && m > last - 15);
     return [{ last, back, afterMark: mark === undefined ? null : Math.max(0, last - mark) }];
   });
+  // How much of the time the camera said each thing. The reason for a missing pulse is usually here.
+  const said = new Map();
+  checks.forEach(([t, code], i) => said.set(code, (said.get(code) ?? 0) + (checks[i + 1]?.[0] ?? end) - t));
+  const says = [...said].map(([code, time]) => [VALIDATION[code]?.[0] ?? `code ${code}`, time / (end - checks[0][0])]).filter(s => s[1] >= .01).sort((a, b) => b[1] - a[1]);
+  // The pulse needs a good place and good light for a while in a row, not in bits
+  const live = new LiveReading();
+  let steady = 0;
+  for (const [t, code] of [...checks, [end]]) { steady = Math.max(steady, live.steady(t)); live.take({ type: 'validation', code }, t); }
   const delays = packets.filter(p => p.wave.length).map(p => p.now - p.wave.at(-1)[0]);
-  return { seconds: end, fps: median(fps.map(f => f[1])), slowest: Math.min(...fps.map(f => f[1])), firstPulse: packets.find(p => p.rate.length)?.now ?? null, waveLate: median(delays),
+  return { seconds: end, fps: median(fps.map(f => f[1])), slowest: Math.min(...fps.map(f => f[1])), says, steady, firstPulse: packets.find(p => p.rate.length)?.now ?? null, waveLate: median(delays),
     pulse: median(rates.map(r => r[1])), confidence: median(rates.map(r => r[2])), pushes: beats.length, score: score ?? rescore({ packets, checks, fps }), neck, parts: marks.length ? parts : [], stops };
 }
 
@@ -60,7 +70,9 @@ export function report(m) {
   const lines = [
     `length        ${n(m.seconds)} s`,
     `camera        ${n(m.fps, 1)} frames per second, slowest ${n(m.slowest, 1)}      goal: 25 or more`,
-    `first pulse   after ${n(m.firstPulse, 1)} s      goal: under 30`,
+    `camera says   ${m.says.map(([name, part]) => `${name} ${n(100 * part)}%`).join(', ') || '–'}      goal: Ok`,
+    `all good      ${n(m.steady, 1)} s in a row at most      goal: 15, or the pulse cannot come`,
+    `first pulse   ${m.firstPulse === null ? 'never came' : `after ${n(m.firstPulse, 1)} s`}      goal: under 30`,
     `wave          ${n(m.waveLate, 2)} s late      goal: 1 to 2`,
     `pulse         ${n(m.pulse)} per minute, confidence ${n(m.confidence)} of 100`,
     `pushes        ${m.pushes}. On a clear pulse and checked: ${m.score.pushes ? `${share(m.score.onTime, m.score.pushes)} within 150 ms, typical ${n(m.score.medianMs)} ms` : 'none'}`,

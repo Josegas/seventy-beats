@@ -28,7 +28,7 @@ function play({ seconds = 60, checks = [[2, 0]], ...options } = {}) {
 
 test('a clear pulse: quiet first beats, then "Every push is your heartbeat."', () => {
   const r = play(), first = r.pushes[0];
-  assert.equal(r.says(first - .5), 'Finding your heart…');
+  assert.equal(r.says(first - .5), 'Hold still. Finding your heart…');
   assert.equal(r.says(first + 1.5), '');
   assert.equal(r.says(first + 3.5), 'Following your pulse rate.', 'claimed before checking');
   assert.equal(r.says(first + 12), 'Every push is your heartbeat.');
@@ -53,7 +53,8 @@ test('a clear pulse is not enough: it claims a push only after 4 of its own have
 test('no pulse, no push', () => {
   const r = play({ gone: () => true });
   assert.deepEqual(r.pushes, []);
-  assert.equal(r.says(59), 'Finding your heart…');
+  assert.equal(r.says(20), 'Hold still. Finding your heart…');
+  assert.equal(r.says(59), 'No pulse yet. Put more light on your face.');
 });
 
 test('when the face goes away the pushes stop at once and the reason shows', () => {
@@ -67,7 +68,37 @@ test('when SmartSpectra stops giving a pulse rate the pushes stop, even if the w
   const r = play({ noRate: t => t > 35 });
   assert.ok(r.pushes.some(t => t > 34 && t < 36));
   assert.deepEqual(r.pushes.filter(t => t > 41), []);
-  assert.equal(r.says(50), 'Finding your heart…');
+  assert.equal(r.says(50), 'Hold still. Finding your heart…');
+});
+
+test('someone who sits too close hears one thing: move back', () => {
+  // As in a real try: face too high, then no shoulders, over and over. One needs the camera up and the other down.
+  const checks = [], back = 'Move back. Your head and shoulders must both fit.';
+  for (let t = 2, i = 0; t < 50; t += [.1, 1.3, 5, 2, .2, 2.6][i++ % 6]) checks.push([t, i % 2 ? 7 : 15]);
+  const { captions } = play({ gone: () => true, checks: [...checks, [50, 0]] });
+  assert.deepEqual(captions.map(c => c.words), ['Hold still. Finding your heart…', back, 'Hold still. Finding your heart…']);
+  assert.ok(captions[1].t < 4 && captions[2].t < 51, JSON.stringify(captions));
+});
+
+test('a camera that keeps changing its mind does not make the words flicker', () => {
+  const checks = [];
+  for (let t = 2, i = 0; t < 59; t += .07 + .9 * Math.abs(Math.sin(7 * i))) checks.push([t, [5, 0, 7, 15, 0, 3][i++ % 6]]);
+  const { captions } = play({ gone: () => true, checks });
+  assert.ok(captions.length > 3, 'nothing to read');
+  captions.slice(1, -1).forEach((c, i) => {
+    const lasted = captions[i + 2].t - c.t, goodNews = captions[i + 2].words.startsWith('Hold still');
+    assert.ok(lasted > (goodNews ? .45 : 1.95), `"${c.words}" for ${lasted.toFixed(2)} s`);
+  });
+});
+
+test('the bar counts good seconds in a row, and forgives slips too short to be the person', () => {
+  const at = (checks, t) => { const { ride } = play({ seconds: t, gone: () => true, checks }); return Math.round(ride.reading.steady(EPOCH + t)); };
+  assert.equal(at([], 10), 0);
+  assert.equal(at([[2, 7]], 10), 0);
+  assert.equal(at([[2, 0]], 10), 8);
+  assert.equal(at([[2, 0], [6, 7], [6.2, 0]], 10), 8);
+  assert.equal(at([[2, 0], [6, 7], [6.9, 0]], 10), 3);
+  assert.equal(at([[2, 0]], 59), 57);
 });
 
 test('does not guess when the camera and the computer do not share a clock', () => {

@@ -16,7 +16,7 @@
   <p>You travel inside an artery. The camera finds your pulse, and every heartbeat pushes you forward.</p>
   <ul>
     <li><b>What it reads:</b> your pulse, from tiny color changes in your face.</li>
-    <li><b>Your video stays here:</b> it is processed on this computer. This app does not save it or send it.</li>
+    <li><b>Your video stays here:</b> it is processed and shown only on this computer. This app does not save it or send it.</li>
     <li><b>What is saved:</b> your pulse numbers, in this app’s <code>sessions</code> folder on this computer. Delete it any time.</li>
     <li><b>What goes online:</b> Presage, the pulse software, checks this app's key and counts camera time. Telemetry is off.</li>
     <li><b>You are in control:</b> the button to turn the camera off is always on screen.</li>
@@ -27,10 +27,17 @@
     <button id="replay" hidden>Replay my last ride</button>
     <button id="simulate">Try it with a simulated heart</button>
   </div>
-  <p class="tip">Sit still, face a lamp, and keep your face and shoulders in view.</p>
+  <p class="tip">Sit about 80 cm (an arm’s length) from the screen, facing a lamp or a window. Then hold still for about 15 seconds.</p>
 </main>
 
 <header id="corner"><span id="mode"></span><button id="leave"></button></header>
+<figure id="mirror">
+  <canvas width="320" height="240" role="img" aria-label="Your camera picture"></canvas>
+  <!-- Where to sit: far enough for the whole head and the shoulders -->
+  <svg viewBox="0 0 320 240" aria-hidden="true"><ellipse cx="160" cy="82" rx="33" ry="43"/><path d="M144 121V137C144 149 86 146 76 179V240M176 121V137C176 149 234 146 244 179V240"/></svg>
+  <!-- Fills while everything is fine. The first pulse needs that long in a row -->
+  <progress id="steady" max="15" value="0" aria-label="Seconds in a good position"></progress>
+</figure>
 <p id="blind">Blind test: picture and sound are off.<br>Space: a beat you feel  ·  M: mark a moment  ·  B: back</p>
 <p id="caption" role="status"></p>
 <p id="keys"></p>

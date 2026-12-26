@@ -20,7 +20,7 @@ const epoch = () => Date.now() / 1000; // same clock as the SDK. performance.now
 const MODES = {
   ask: { label: '', leave: '', keys: '' },
   simulated: { label: 'SIMULATED', leave: 'Back', keys: 'Space: one beat  ·  1: 70 per minute  ·  2: 105 per minute  ·  0: stop the heart  ·  D: numbers  ·  F: full screen  ·  Esc: back' },
-  live: { label: 'LIVE', leave: 'Turn camera off', keys: 'D: numbers  ·  F: full screen  ·  Esc: turn camera off' },
+  live: { label: 'LIVE', leave: 'Turn camera off', keys: 'C: see yourself  ·  D: numbers  ·  F: full screen  ·  Esc: turn camera off' },
   replay: { label: 'REPLAY', leave: 'Back', keys: 'D: numbers  ·  F: full screen  ·  Esc: back' },
 };
 let mode = 'ask', replay = null, leaving = false;
@@ -37,6 +37,7 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   $('result').hidden = !result;
   if (name === 'ask') offerReplay();
   setBlind(false);
+  view = null;
   setRate(0);
   first = null; last = -Infinity;
   setCaption('');
@@ -75,6 +76,26 @@ $('leave').addEventListener('click', () => { $('leave').blur(); leave(); });
 window.camera.onNumbers(message => {
   if (message.type !== 'stopped') { if (mode !== 'replay') ride.take(message, epoch()); return; }
   setMode('ask', { trouble: problem(message.off ? message.reason : 'still-on'), result: ride.clock.fired.length ? scoreWords(ride.score()) : '' });
+});
+
+// ---------- the person's own picture, to find a good place and good light
+// It shows by itself while nothing pushes. The C key shows or hides it at any other time.
+let view = null, looking = false;
+function updateMirror(now) {
+  const riding = now - ride.last < 3, blind = document.body.classList.contains('blind');
+  const wanted = mode === 'live' && !leaving && !blind && (view ?? !riding);
+  if (wanted !== looking) { looking = wanted; window.camera.look(looking); }
+  if (!looking) document.body.classList.remove('mirror');
+  else document.body.classList.toggle('corner', riding);
+  document.body.classList.toggle('placed', ride.reading.code === 0);
+  $('steady').value = ride.reading.steady(now);
+}
+window.camera.onPicture(({ width, height, pixels }) => {
+  if (!looking) return;
+  const canvas = $('mirror').firstElementChild;
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+  document.body.classList.add('mirror'); // only once there is something to see
 });
 
 // ---------- replay of the last saved ride
@@ -139,6 +160,7 @@ addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'd') { $('panel').hidden = !$('panel').hidden; panelAt = 0; }
   if (e.target.closest?.('button')) return;
   if (mode === 'live') {
+    if (e.key.toLowerCase() === 'c') { view = !looking; return; }
     const blind = document.body.classList.contains('blind');
     const note = { ' ': 'tap', m: 'mark', b: blind ? 'see' : 'blind' }[e.key.toLowerCase()];
     if (!note) return;
@@ -208,6 +230,7 @@ function frame(now) {
   sound.flow(motion.v(t));
   if (mode === 'simulated') setCaption(simulatedCaption(t));
   if (mode === 'live' || mode === 'replay') setCaption(ride.caption(e));
+  updateMirror(e);
   updatePanel(now);
 }
 setMode('ask');

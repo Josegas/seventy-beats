@@ -22,13 +22,15 @@ npm start
 
 The first start downloads Electron, so it takes longer. No key? Choose **Try it with a simulated heart**.
 
-- Sit still, face a lamp, and keep your face and shoulders in view.
+- Sit about 80 cm (an arm's length) from the screen, facing a lamp or a window. You see yourself, with an outline that shows where your head and shoulders go.
+- Then hold still. The first pulse needs about 15 good seconds in a row, and a bar counts them.
 - Headphones help: the heartbeat is very low. Use wired ones, because Bluetooth delays the sound.
-- On Linux, install `v4l-utils`. The app uses it to keep the camera at a steady speed and to give its automatic exposure back when you leave.
+- On Linux, install `v4l-utils`. The app uses it to keep the camera at a steady speed and to give its settings back when you leave.
 - `npm start -- --windowed` opens a window instead of full screen.
 
 | Key | What it does |
 | --- | --- |
+| C | Camera on: show or hide your own picture |
 | D | Show the numbers: frames per second, pulse, confidence, wave, score |
 | F | Full screen on or off |
 | R | On the first screen: replay the last saved ride, camera off |
@@ -52,7 +54,7 @@ When the late wave arrives, the app checks its own prediction and reports it aft
 ## Consent and data
 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
-- Video is processed on your computer. This app does not save it or send it. The camera runs in Electron's main process, and only numbers reach the window.
+- Video is processed on your computer. This app does not save it or send it. The camera runs in Electron's main process. The window gets numbers and, only while it shows you, a small picture that is drawn and forgotten.
 - Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, camera speed, camera warnings, pushes, test keys and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 
@@ -60,4 +62,4 @@ When the late wave arrives, the app checks its own prediction and reports it aft
 
 - The scene is drawn in code with [three.js](https://threejs.org). The red blood cell shape follows Evans and Fung (1972).
 - The heartbeat rhythms in the tests come from Irurzun, I. M., Garavaglia, L., Defeo, M. M., & Thomas Mailland, J. (2021), [RR interval time series from healthy subjects](https://doi.org/10.13026/51yd-d219), PhysioNet, CC BY 4.0.
-- Advice from other participants that shaped this build: camera in the main process, from [Long Exposure](https://dev.to/timothy_akanbi/long-exposure-a-daguerreotype-that-takes-a-minute-because-the-sdk-does-113l); drawing at 1.2 megapixels, from [Through the Storm](https://dev.to/vadim_albarov/through-the-storm-three-minutes-from-tense-breathing-to-calm-guided-by-the-sea-51ha); giving exposure back on Linux, from [Glassbreath](https://dev.to/anishisbusy/glassbreath-blow-a-glass-vessel-with-your-own-breathing-pgi).
+- Advice from other participants that shaped this build: camera in the main process, and your face in the upper third of the picture, from [Long Exposure](https://dev.to/timothy_akanbi/long-exposure-a-daguerreotype-that-takes-a-minute-because-the-sdk-does-113l); drawing at 1.2 megapixels, from [Through the Storm](https://dev.to/vadim_albarov/through-the-storm-three-minutes-from-tense-breathing-to-calm-guided-by-the-sea-51ha); giving exposure back on Linux, from [Glassbreath](https://dev.to/anishisbusy/glassbreath-blow-a-glass-vessel-with-your-own-breathing-pgi).

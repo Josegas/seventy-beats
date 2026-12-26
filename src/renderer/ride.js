@@ -42,9 +42,9 @@ export class Ride {
   }
 
   caption(now) {
-    const r = this.reading, words = VALIDATION[r.code]?.[1];
-    if (words && now - r.codeAt > 1) return words;
-    if (now - this.last > 3) return 'Finding your heart…';
+    const r = this.reading, words = VALIDATION[r.trouble(now)]?.[1], quiet = now - this.last;
+    if (words) return words;
+    if (quiet > 3) return Math.min(quiet, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : 'Hold still. Finding your heart…';
     if (now - this.first < 3) return '';
     if (!this.sure) return 'Following your pulse rate.';
     return now - Math.max(this.sureAt, this.first + 3) < 8 ? 'Every push is your heartbeat.' : '';
