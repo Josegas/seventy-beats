@@ -50,8 +50,27 @@ The same day, 166 seconds, picture and sound off. The person read a finger pulse
 
 - **Only one round of three met the goal.** The pushes followed the camera well: 94 of 110 on a clear pulse were on time (85%). It is the camera and the oximeter that did not agree.
 - The camera's pulse jumped twice, from about 71 to more than 90 per minute, at seconds 54 and 112. SmartSpectra gave the second jump a confidence of 81 to 100. The picture was off, so the light of the scene did not cause it.
-- Three readings cannot say who was right. The heart may have sped up while the oximeter, which averages, was late. Or the camera was wrong. This is still open.
+- Three readings cannot say who was right: the heart may have sped up while the oximeter, which averages, was late. The fourth ride was filmed to find out.
 - First pulse after 44 s, over the goal of 30, because the shoulders kept leaving the picture during the first 32 seconds.
+
+### Fourth ride, with the oximeter filmed
+
+The same day, 160 seconds, picture and sound off. A phone filmed the oximeter for 131 of them, so its number could be read about every second and not only three times.
+
+| Round | Oximeter | Pushes, last 10 s of the round | Apart | Pushes and heartbeats the camera saw, in the 30 s |
+| --- | --- | --- | --- | --- |
+| 1 | 71 per minute | 70 per minute | 1 | 35 and 35 |
+| 2 | 71 per minute | 71 per minute | 0 | 35 and 35 |
+| 3 | 73 per minute | 89 per minute | 16 | 40 and 38 |
+
+- **Two rounds of three met the goal of 6 or less.** From second 54 to 118 the pushes and the oximeter agreed in every one of the 65 readings. Over the whole ride, in 94 of 102.
+- **The jumps are almost surely errors of the camera's reading, not the heart.** It jumped again, from 71 to about 90 per minute, at seconds 118 and 142. The oximeter stayed between 70 and 73. While both agreed, it behaved like an average of the last 16 seconds. With jumps like those it would have shown 75 to 78.
+- That also explains the third ride. Its last jump lasted about 40 seconds, and the oximeter said 74 at the end.
+- The confidence was 44 to 94 during these jumps, after 93 to 100 while both agreed. In the third ride it stayed high, so confidence alone does not catch them.
+- Pushes on a clear pulse landed on the camera's heartbeats 95 times of 102 (93%), the best ride so far. That says the app follows the camera, not that the camera is right.
+- The bar on this oximeter cannot check single beats. It moves every 1.18 seconds, about 51 per minute, while its number says 70: it is an animation.
+- First pulse after 44 s, again over the goal of 30, because of the shoulders.
+- The cause of the jumps is not known. It is one person, one room and one oximeter.
 
 ### The four tests
 
@@ -125,6 +144,7 @@ SmartSpectra needs 12 to 16 seconds without a warning before the first pulse, bo
   Now it says to move back, keeps each message for at least 2 seconds, and a bar counts the good seconds in a row.
 - In the first ride, the pulse stopped for 17 seconds. For 8 seconds the shoulders kept leaving the picture, often for only 0.04 s, and SmartSpectra started over each time. The app had treated slips that short as harmless. Now it tells the person at once.
 - The app counted the pushes made just after the signal was lost as misses, 4 in the first ride and 5 in the second. There was no heartbeat to compare them with, so now they are not scored.
+- In the third and fourth rides the reading jumped from about 71 to 90 per minute while an oximeter stayed near 72. The app followed it, and could still say "Every push is your heartbeat". **Not fixed yet.**
 - After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
 
 Found while reviewing the code, before that first try, and fixed:
