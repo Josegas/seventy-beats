@@ -39,7 +39,7 @@ export function rescore(saved) {
   return ride.score();
 }
 
-export function measure({ packets, pushes, fps, checks, notes = [], score }) {
+export function measure({ packets, pushes, fps, checks, notes = [], rounds: hearts2 = [], glow = null, score }) {
   const beats = pushes.map(p => p[0]), rates = packets.flatMap(p => p.rate), of = kind => notes.filter(n => n[1] === kind).map(n => n[0]);
   const end = Math.max(0, ...[packets.at(-1)?.now, checks.at(-1)?.[0], fps.at(-1)?.[0], beats.at(-1)].filter(Number.isFinite));
   const taps = of('tap').filter(t => beats.length && t > beats[0] && t < beats.at(-1) + 1), marks = of('mark'), hearts = heartbeats(packets);
@@ -77,7 +77,7 @@ export function measure({ packets, pushes, fps, checks, notes = [], score }) {
   for (const [t, code] of [...checks, [end]]) { steady = Math.max(steady, live.steady(t)); live.take({ type: 'validation', code }, t); }
   const delays = packets.filter(p => p.wave.length).map(p => p.now - p.wave.at(-1)[0]);
   return { seconds: end, fps: median(fps.map(f => f[1])), slowest: Math.min(...fps.map(f => f[1])), says, steady, firstPulse: packets.find(p => p.rate.length)?.now ?? null, waveLate: median(delays),
-    pulse: median(rates.map(r => r[1])), confidence: median(rates.map(r => r[2])), pushes: beats.length, score: score ?? rescore({ packets, checks, fps }), rounds, neck, parts: marks.length ? parts : [], stops };
+    pulse: median(rates.map(r => r[1])), confidence: median(rates.map(r => r[2])), pushes: beats.length, score: score ?? rescore({ packets, checks, fps }), rounds, neck, parts: marks.length ? parts : [], stops, hearts: hearts2, glow };
 }
 
 export function report(m) {
@@ -92,6 +92,9 @@ export function report(m) {
     `pulse         ${n(m.pulse)} per minute, confidence ${n(m.confidence)} of 100`,
     `pushes        ${m.pushes}. On a clear pulse and checked: ${m.score.pushes ? `${share(m.score.onTime, m.score.pushes)} within 150 ms, typical ${n(m.score.medianMs)} ms` : 'none'}`,
   ];
+  if (m.glow) lines.push(`glow          ${m.glow[0] ? 'shown' : 'not shown'}. Strength ${n(m.glow[1], 1)} against ${n(m.glow[2], 1)} by chance, ${m.glow[3]} parts of the picture, change ${n(m.glow[4], 1)}%`);
+  if (m.hearts.length) lines.push('', `Two hearts    ${m.hearts.filter(r => r[2]).length} of ${m.hearts.length} right. Luck gives ${m.hearts.length / 2}`,
+    ...m.hearts.map(([t, s, right, d, byEar], i) => `  round ${String(i + 1).padStart(2)}    ${right ? 'right' : 'wrong'} after ${n(s, 1)} s, the stranger beat ${n(Math.abs(100 * d))}% ${d > 0 ? 'faster' : 'slower'}${byEar === undefined ? '' : byEar ? ', by ear' : ', by feel'}`));
   if (m.rounds.length) lines.push('', 'Counting      goal: your number and the pushes 3 or fewer apart, every time',
     ...m.rounds.map((r, i) => `  round ${i + 1}     ${r.pushes} pushes in ${n(r.seconds)} s. The camera saw ${r.hearts} heartbeats${r.taps ? `, and you noted ${r.taps}` : ''}`));
   if (m.neck) lines.push('', `Beats you noted${m.neck.blind ? '' : '  (picture and sound were on: press B first for a fair test)'}`,

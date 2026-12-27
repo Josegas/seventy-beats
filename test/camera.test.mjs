@@ -103,7 +103,7 @@ test('the picture leaves the camera part only while the window shows it, and is 
   show();
   assert.equal(pictures().length, 1, 'sent after the camera was turned off');
   const saved = fs.readFileSync(path.join(folder, fs.readdirSync(folder).filter(f => f.endsWith('.json')).sort().at(-1)), 'utf8');
-  assert.deepEqual(Object.keys(JSON.parse(saved)), ['format', 'started', 'columns', 'score', 'packets', 'checks', 'fps', 'pushes', 'notes']);
+  assert.deepEqual(Object.keys(JSON.parse(saved)), ['format', 'started', 'columns', 'score', 'packets', 'checks', 'fps', 'pushes', 'notes', 'rounds', 'glow']);
   assert.ok(saved.length < 2000, 'too big to be only numbers');
 });
 

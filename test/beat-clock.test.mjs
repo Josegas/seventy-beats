@@ -1,13 +1,12 @@
 // The beat clock against a pretend heart whose true beats are known. Run with: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { ride, FIRST_PULSE } from './pretend-heart.mjs';
+import { STRANGERS as hearts } from '../src/renderer/strangers.js';
 
 const SEEDS = [1, 2, 3, 4, 5];
 const ridesWith = options => SEEDS.map(seed => ride({ ...options, seed }));
 // Rhythms measured in five healthy adults. The source and license are in the file.
-const { hearts } = JSON.parse(fs.readFileSync(new URL('./real-hearts.json', import.meta.url)));
 const realRides = options => Object.values(hearts).map((gaps, i) => ride({ gaps: gaps.map(ms => ms / 1000), seconds: 78, seed: i + 1, ...options }));
 const percent = x => `${(100 * x).toFixed(0)}% on time`;
 const average = a => a.reduce((x, y) => x + y, 0) / a.length;

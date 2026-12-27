@@ -7,7 +7,7 @@ const FOLDER = path.join(__dirname, '..', 'sessions'); // ignored by Git
 const NOTES = ['tap', 'mark', 'blind', 'see', 'round', 'end'];
 
 class Recording {
-  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.notes = []; this.score = null; }
+  constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.pushes = []; this.notes = []; this.rounds = []; this.glow = null; this.score = null; }
   at(t) { return Number((t - this.start).toFixed(4)); } // seconds since the camera was asked to start
   sample(m) { return [this.at(m.t), Number(m.v.toPrecision(6)), Math.round(m.confidence), m.stable ? 1 : 0]; }
 
@@ -17,19 +17,23 @@ class Recording {
   addFps(now, fps) { this.fps.push([this.at(now), Number(fps.toFixed(1))]); }
 
   addPush(t, locked) { this.pushes.push([this.at(t), locked ? 1 : 0]); }
+  // One round of the two hearts: when, how long it took, if the answer was right, how far the stranger's pace was, and if the person heard their heart
+  addRound(t, seconds, right, difference, byEar) { this.rounds.push([this.at(t), Number(seconds.toFixed(1)), right ? 1 : 0, Number(difference.toFixed(3)), byEar ? 1 : 0]); }
   addNote(t, kind) { this.notes.push([this.at(t), kind]); }
 
   toJSON() {
     return {
       format: 1,
       started: new Date(this.start * 1000).toISOString(),
-      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'], pushes: ['t', 'onClearPulse'], notes: ['t', 'kind'] },
+      columns: { rate: ['t', 'beatsPerMinute', 'confidence', 'stable'], wave: ['t', 'value', 'confidence', 'stable'], checks: ['t', 'validationCode'], fps: ['t', 'framesPerSecond'], pushes: ['t', 'onClearPulse'], notes: ['t', 'kind'], rounds: ['t', 'seconds', 'right', 'strangerFasterBy', 'byEar'], glow: ['shown', 'strength', 'chance', 'parts', 'percent', 'secondsLate'] },
       score: this.score,
       packets: this.packets,
       checks: this.checks,
       fps: this.fps,
       pushes: this.pushes,
       notes: this.notes,
+      rounds: this.rounds,
+      glow: this.glow,
     };
   }
 

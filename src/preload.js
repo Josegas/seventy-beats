@@ -6,8 +6,11 @@ contextBridge.exposeInMainWorld('camera', {
   stop: score => ipcRenderer.invoke('camera:stop', score),
   pushed: (t, locked) => ipcRenderer.send('camera:push', t, locked),
   note: (t, kind) => ipcRenderer.send('camera:note', t, kind),
-  look: on => ipcRenderer.send('camera:look', on),
+  round: (t, seconds, right, difference, byEar) => ipcRenderer.send('camera:round', t, seconds, right, difference, byEar),
+  glow: (...numbers) => ipcRenderer.send('camera:glow', ...numbers),
+  look: (on, measure) => ipcRenderer.send('camera:look', on, measure),
   lastSession: () => ipcRenderer.invoke('sessions:last'),
   onNumbers: listener => { ipcRenderer.on('camera:numbers', (_event, message) => listener(message)); },
+  onColors: listener => { ipcRenderer.on('camera:colors', (_event, colors) => listener(colors)); },
   onPicture: listener => { ipcRenderer.on('camera:picture', (_event, picture) => listener(picture)); },
 });

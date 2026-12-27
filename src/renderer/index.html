@@ -13,11 +13,11 @@
 <main id="ask">
   <p id="result" role="status" hidden></p>
   <h1>Ride your own heartbeat</h1>
-  <p>In about 70 beats, a heart at rest moves as much blood as the whole body holds. Go around once, pushed by your own heartbeat: the camera finds your pulse.</p>
+  <p>In about 70 beats, a heart at rest moves as much blood as the whole body holds. Go around once, pushed by your own heartbeat: the camera finds your pulse. Then a stranger’s heart joins you. Can you tell which one is yours?</p>
   <ul>
     <li><b>What it reads:</b> your pulse, from tiny color changes in your face.</li>
     <li><b>Your video stays here:</b> it is processed and shown only on this computer. This app does not save it or send it.</li>
-    <li><b>What is saved:</b> your pulse numbers, in this app’s <code>sessions</code> folder on this computer. Delete it any time.</li>
+    <li><b>What is saved:</b> your pulse numbers and your answers, in this app’s <code>sessions</code> folder on this computer. Delete it any time.</li>
     <li><b>What goes online:</b> Presage, the pulse software, checks this app's key and counts camera time. Telemetry is off.</li>
     <li><b>You are in control:</b> the button to turn the camera off is always on screen.</li>
   </ul>
@@ -27,12 +27,13 @@
     <button id="replay" hidden>Replay my last ride</button>
     <button id="simulate">Try it with a simulated heart</button>
   </div>
-  <p class="tip">Sit about 80 cm (an arm’s length) from the screen, facing a lamp or a window. Then hold still for about 15 seconds.</p>
+  <p class="tip">Sit about 80 cm (an arm’s length) from the screen, facing a lamp or a window. Turn your sound on and rest one hand on the arrow keys. Then hold still for about 15 seconds.</p>
 </main>
 
 <header id="corner"><span id="mode"></span><button id="leave"></button></header>
 <figure id="mirror">
   <canvas width="320" height="240" role="img" aria-label="Your camera picture"></canvas>
+  <canvas id="glow" width="80" height="60" aria-hidden="true"></canvas>
   <!-- Where to sit: far enough for the whole head and the shoulders -->
   <svg viewBox="0 0 320 240" aria-hidden="true"><ellipse cx="160" cy="82" rx="33" ry="43"/><path d="M144 121V137C144 149 86 146 76 179V240M176 121V137C176 149 234 146 244 179V240"/></svg>
   <!-- Fills while everything is fine. The first pulse needs that long in a row -->
@@ -50,6 +51,11 @@
   <!-- It shrinks smoothly. A number that changes every second would give the person a rhythm -->
   <progress id="left" max="1" value="0" aria-label="Time left"></progress>
   <small>Picture and sound are off, so they cannot guide you. If you can, also click or press Space on every beat.</small>
+</section>
+<section id="two">
+  <h2 id="two-title" role="status"></h2>
+  <p id="two-line"></p>
+  <div id="two-picks"><button value="-1">← This one</button><button value="1">This one →</button></div>
 </section>
 <section id="pulse">
   <canvas id="trail" width="440" height="110" role="img" aria-label="Pulse during this ride"></canvas>

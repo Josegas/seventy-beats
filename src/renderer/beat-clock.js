@@ -46,7 +46,7 @@ function rhythm(beats, period, fade) {
 }
 
 export class BeatClock {
-  // lead: seconds to push early, to make up for a slow screen or speaker
+  // lead: seconds to push before the peak of the camera's wave. See LEAD in ride.js
   constructor({ lead = 0 } = {}) {
     this.lead = lead;
     this.fired = [];   // every push: when it should be felt, if the pulse was clear, and later how far the real beat was
@@ -105,6 +105,9 @@ export class BeatClock {
   get locked() { return this.next !== null && this.agree > .85 && this.confidence >= 75; }
   // Only call a push "your heartbeat" when this is true: a clear pulse, and 4 of the last 6 checked pushes landed.
   get proven() { return this.locked && this.fired.slice(Math.max(this.from, this.checked - 6), this.checked).filter(f => f.off <= ON_TIME).length >= 4; }
+
+  // Clear enough for a fair round of the two hearts: 6 of the last 8 checked pushes landed within 0.1 s.
+  get steady() { return this.proven && this.fired.slice(Math.max(this.from, this.checked - 8), this.checked).filter(f => f.off <= .1).length >= 6; }
 
   // Call every frame. Returns true on the frame where the heart should beat.
   tick(now) {

@@ -101,6 +101,7 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   // willReadFrequently keeps this small drawing in normal memory, so the atom survives a graphics card reset
   const spr=(stops,size)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true}),gr=x.createRadialGradient(128,128,0,128,128,128);stops.forEach(([p,k])=>gr.addColorStop(p,k));x.fillStyle=gr;x.fillRect(0,0,256,256);const m=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,depthWrite:false,transparent:true}));m.scale.setScalar(size);sc.add(m);return m;};
   const halo=spr([[0,'rgba(255,170,40,.60)'],[.14,'rgba(255,140,20,.30)'],[.35,'rgba(255,100,10,.10)'],[.7,'rgba(255,70,0,.025)'],[1,'rgba(0,0,0,0)']],17), core=spr([[0,'rgba(255,250,225,1)'],[.12,'rgba(255,226,140,1)'],[.26,'rgba(255,176,40,.75)'],[.5,'rgba(255,130,10,.18)'],[1,'rgba(0,0,0,0)']],3.1);
+  const halo2=halo.clone(), core2=core.clone(); for(const [m,from] of [[halo2,halo],[core2,core]]){m.material=from.material.clone();m.visible=false;sc.add(m);} // the second light, for the two hearts
   const rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4});
   // Depth of field at half size, bloom from that, and one last pass that keeps the full picture where it is sharp
   const vsq='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', half=()=>new THREE.WebGLRenderTarget(W>>1,H>>1,{type:THREE.HalfFloatType,depthBuffer:false}), small=half(), rough=half(), soft=half();
@@ -123,9 +124,15 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   const fit=(w,h,{pixels,light=false}=QUALITY[0])=>{ const k=Math.min(1,Math.sqrt(pixels/(w*h))); w=Math.max(2,Math.round(w*k)); h=Math.max(2,Math.round(h*k)); wall.geometry=walls[+light]; cells.geometry=shapes[+light]; if(rt.samples!==(light?2:4)){rt.samples=light?2:4;rt.dispose();}
     r.setSize(w,h,false); rt.setSize(w,h); for(const half of [small,rough,soft])half.setSize(w>>1,h>>1); bloom.setSize(w,h); px.value.set(1/w,1/h); unit.value=h/720; cam.aspect=w/h; };
   fit(W,H);
+  // Two lights, one on each side: the same size and the same beat of light, so only the rhythm tells them apart.
+  // The light on the walls stands between both and leans to the brighter one.
+  const right=new THREE.Vector3(), two=(l,at,ra)=>{ halo2.visible=core2.visible=!!l; for(const m of [halo,core,halo2,core2])m.material.depthTest=!l; if(!l)return; // both shine through the cells: a hidden light would be unfair
+    right.set(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(6*Math.max(.62,ra)*l.apart*l.side);
+    const calm=1-l.apart, light=(h,c,sign,b,shown)=>{ h.position.copy(at).addScaledVector(right,sign); c.position.copy(h.position); h.scale.setScalar((7+13*b+7*calm*shown)*(.45+.55*ra)); h.material.opacity=(.3+1.1*b+.4*calm)*shown; c.scale.setScalar(1.9+2.3*b); c.material.opacity=(.5+.5*b)*shown; };
+    light(halo,core,1,l.mine,1); light(halo2,core2,-1,l.other,l.shown); const a=.15+l.mine, b=(.15+l.other)*l.shown; U.uAtom.value.copy(at).addScaledVector(right,(a-b)/(a+b)); };
   return {r,U,fin,halo,core,cam,fit,draw(o){ const {camS,flow,time,pulses,amps,base=.5,ahead=17,k=0,start=30,lift=0}=o; U.uLift.value=lift; bloom.strength=.42+.24*lift; const room=s=>Math.min(1,lookAt((s-start)/STEP).width), rc=room(camS), ra=room(camS+ahead); U.uStart.value=start; U.uCam.value=camS;U.uTime.value=time;U.uFlow.value=flow;U.uBase.value=base;U.uPulse.value.set(...pulses,0);U.uAmp.value.set(...amps,0);
     const p=pathJS(camS),q=pathJS(camS+34),at=pathJS(camS+ahead); at.x+=(1.5*Math.sin(time*.7)+(o.dx||0))*ra;at.y+=(1.0*Math.sin(time*.9+1)-1.2)*ra; cam.position.copy(p).add(new THREE.Vector3(.8*Math.sin(time*.31),1.6+.5*Math.sin(time*.23),0).multiplyScalar(rc)); cam.up.set(Math.sin(.06*Math.sin(time*.17)),1,0); cam.lookAt(q); cam.fov=Math.atan(Math.tan(Math.PI*33/180)*Math.min(1.9,Math.max(1,1.6/cam.aspect)))*360/Math.PI+5*k+9*lift; // taller windows see more, up and down
-     cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft); step(fin,null); }};
+     cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); core.scale.setScalar(3.1); core.material.opacity=1; two(o.two,at,ra); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft); step(fin,null); }};
 }
 
 // ---------- what one heartbeat does: push, light, lens kick
@@ -135,13 +142,17 @@ const rest=u=>(1+u/SHARP)*Math.exp(-u/SHARP); // the part of a push still to com
 // Call beat() every time the heart beats. The light is always the same; the size of the push is corrected a little,
 // so that each heartbeat takes you exactly one step of the lap, fast or slow.
 export class HeartMotion{ constructor(){this.b=[];this.dt=1/240;this.t=0;this.s=0;this.S=[0];this.restart();}
-  restart(){this.n=0;this.lift=0;this.zero=0;this.homeAt=-9;} // the lap starts where you are
+  restart(){this.n=0;this.lift=0;this.zero=0;this.homeAt=-9;this.glides=[{t:-9,on:0,pace:.86}];} // the lap starts where you are
+  // While two hearts beat, the blood moves at your average speed without a push: the ride must not tell which light is you.
+  glide(on,t,pace=.86){this.advance(t);this.glides.push({t,on:+on,pace});if(this.glides.length>4)this.glides.shift();}
+  gliding(t){const i=this.glides.findLastIndex(g=>g.t<=t),g=this.glides[Math.max(0,i)],x=Math.min(1,Math.max(0,(t-g.t)/(g.on?1.1:.12)));return {k:g.on?x*x*(3-2*x):1-x,pace:g.on?g.pace:this.glides[Math.max(0,i-1)].pace};}
   beat(t){const here=this.advance(t),last=this.b.at(-1),gap=last?Math.min(1.5,t-last.t):.86; if(!this.n)this.zero=here; this.n++;
     const coming=last?REACH*last.d*rest(t-last.t):0; const d=(this.zero+STEP*this.n-here-coming-1.6*gap)/REACH; this.b.push({t,d:Math.min(1.25,Math.max(.75,d))}); while(this.b.length>8)this.b.shift(); if(this.n%BEATS===0)this.homeAt=t;}
   quiet(t){const l=this.b.length?this.b.at(-1).t:-9;return Math.exp(-Math.max(0,t-l-1.5)/1.2);} // 1 while the heart is heard, fades to 0 without beats
-  v(t){let v=.3+1.3*this.quiet(t);for(const b of this.b){const u=t-b.t;if(u>0&&u<1.6)v+=PUSH*b.d*kick(u,SHARP);}return v;}
+  v(t){let v=.3+1.3*this.quiet(t);for(const b of this.b){const u=t-b.t;if(u>0&&u<1.6)v+=PUSH*b.d*kick(u,SHARP);} const g=this.gliding(t); return g.k?v+(STEP/g.pace-v)*g.k:v;}
   advance(t){while(this.t<t){this.s+=this.v(this.t)*this.dt;this.t+=this.dt;this.S.push(this.s);}return this.S[Math.min(this.S.length-1,Math.round(t/this.dt))];}
   lapAt(t){return this.n?(this.advance(t)-this.zero)/STEP:0;} // heartbeats of the lap already travelled, moving smoothly
   state(t){const camS=30+this.advance(t); let base=this.b.length&&t>this.b[0].t?.045+.105*this.quiet(t):.045,k=0,ah=17;const pul=[],am=[];for(const b of this.b){const u=t-b.t;if(u<=0||u>2.2)continue;base+=.30*Math.exp(-u/.34)*Math.min(1,u/.05);k+=.95*kick(u,.085);ah+=4.2*kick(u,.17);pul.push(30+this.advance(b.t)-42+235*u);am.push(Math.max(0,1-u/1.1));}
+    const g=this.gliding(t).k; if(g){base+=(.27-base)*g;k*=1-g;ah+=(17.8-ah)*g;am.forEach((a,i)=>am[i]=a*(1-g));}
     while(pul.length>3){pul.shift();am.shift();}while(pul.length<3){pul.push(-999);am.push(0);} const h=t-this.homeAt;
-    return {camS,lift:this.lift,start:this.n?30+this.zero:camS,flow:camS,time:t+3,pulses:pul,amps:am,base,k:Math.min(1.2,k)*(1+.6*this.lift),ahead:ah,home:h>0?.9*Math.min(1,h/.12)*Math.exp(-Math.max(0,h-.12)/.55):0,f:Math.min(1,Math.max(0,(t-.15)/1.2))};}}
+    return {camS,lift:this.lift,start:this.n?30+this.zero:camS,flow:camS,time:t+3,pulses:pul,amps:am,base,k:Math.min(1.2,k)*(1+.6*this.lift),ahead:ah,home:h>0&&!g?.9*Math.min(1,h/.12)*Math.exp(-Math.max(0,h-.12)/.55):0,f:Math.min(1,Math.max(0,(t-.15)/1.2))};}}

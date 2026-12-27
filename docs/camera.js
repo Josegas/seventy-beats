@@ -6,7 +6,7 @@ window.camera = {
   web: true,
   start: async () => ({ ok: false }),
   stop: async () => ({ off: true }),
-  pushed() {}, note() {}, look() {}, onNumbers() {}, onPicture() {},
+  pushed() {}, note() {}, round() {}, look() {}, glow() {}, onNumbers() {}, onPicture() {}, onColors() {},
   lastSession: async () => ride,
 };
 

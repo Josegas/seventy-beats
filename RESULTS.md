@@ -4,6 +4,48 @@ What was measured, how, and what went wrong. Numbers that were not measured are 
 
 A push is **on time** when it lands within 150 ms of a heartbeat.
 
+## 18 people, against a sensor on their finger
+
+The person who made this app tested it alone, so the rest of the people came from a public collection: [MCD-rPPG](https://huggingface.co/datasets/kyegorov/mcd_rppg) (Egorov et al., 2025, CC BY 4.0), videos of adults with a pulse sensor on a finger, at rest and after 15 squats.
+Twenty were drawn at random before seeing any result, 5 in each age group, half of them after squats. SmartSpectra read 77 to 85 seconds of each video at real speed. **`npm run people` plays those numbers through today's app and prints this table.** It needs no camera, key or credits.
+
+| | |
+| --- | --- |
+| People read | 18 of 20, from 21 to 77 years old |
+| Same number of pushes as heartbeats of the finger | 11 of 18 |
+| One apart or less | 16 of 18 |
+| Pushes on a clear pulse, within 150 ms of the finger | 973 of 1,209 (80%) |
+| A metronome that already knows each person's average pace | 844 of 1,209 (70%) |
+
+- **Two people were left out.** In one, SmartSpectra said there was more than one face and read nothing. The other file says 24 pictures per second and was filmed at 30, so its clock is wrong.
+- **An empty strip was added under 11 of these videos.** They cut the chest, SmartSpectra said "chest not visible" and read nothing. The strip leaves the face as it was. A person in front of the app moves back instead.
+- **It fails with a very uneven heartbeat.** One person got 97 pushes for 69 beats of the finger. The electrocardiogram in the collection shows gaps from 0.4 to 2 seconds. The app expects the next beat to look like the last ones.
+- Another person got 85 pushes for 79 beats, and the cause is not known.
+- In 6 of 17 people the metronome did as well as the app, or better. In the other 11 the app won, in some by a lot: 87% against 41%, or 88% against 33%. One more person never had a clear pulse, so there was nothing to score.
+- The finger's own delay is taken away for each person, for the app and for the metronome. In these files the finger's signal is upside down, which was noticed after the first results and corrected for everyone.
+- These videos are indoors, sitting, with little variety of skin tones. This says nothing about other conditions.
+
+### Pushing earlier
+
+Each push used to aim at the peak of the camera's wave. That peak comes late: from the first rise of a pulse to its top there are about 0.2 s, and in these 18 people the finger's first rise came 0.23 s before it (from 0.20 to 0.33). A neck feels it earlier than a finger. So now each push goes out 0.25 s sooner.
+The price is guessing further ahead: 80% on time with these people, where it was 84%.
+
+### Is the two hearts game fair?
+
+The same 18 people, with a pretend player who feels the finger's beats with errors of about 50 ms, and picks the light that fits best after 14 beats:
+
+| The stranger beats | 20% | 16% | 13% | 10% | 8% | 6% faster or slower |
+| --- | --- | --- | --- | --- | --- | --- |
+| The right light fits best | 100% | 100% | 99% | 98% | 91% | 89% of 168 rounds |
+
+- A round opens only on a clear pulse, and closes without counting when the pulse stops being clear. That happened in 27% of the rounds. Waiting longer cancels fewer (18%) but makes wrong answers more common, so it stays strict.
+- **A pretend player is not a person.** A real one got 10 of 11, by ear: [see below](#three-more-rides-two-hearts).
+
+### Does the glow show blood?
+
+It was tried on the same 18 people, with only the 11 seconds that the app has when the first pulse comes. It showed a glow for 14, always on the face or neck, and nothing for the other 4. The app does not look for faces: skin appears because it is the only thing that changes with the pulse wave.
+In 11 of these people, the green of the face changed by 0.11% to 0.31% around its average with the pulse, and the wall behind by 0.01% or less.
+
 ## With a real person in front of the camera
 
 ### First ride
@@ -126,6 +168,24 @@ The same day, 246 seconds, the first real ride with the lap, the pulse on screen
 - The camera kept 30 frames per second, never under 29.5, with the new scene. The frames per second of the scene were not written down.
 - Once the ride stopped by itself and said that the reading had jumped. The camera had gone up to about 90 while the oximeter, in the last clear frame before, showed about 80.
 - The pulse stayed calm, so this ride does not test the words for a faster heart.
+
+### Three more rides: two hearts
+
+27 December 2026, the first rides with the glow and the game. The same person as in the other rides.
+
+| Ride | Length | How they played | Right answers | Pushes on time, on a clear pulse |
+| --- | --- | --- | --- | --- |
+| Ninth | 422 s | By feel, two fingers on the neck | No round opened | 22 of 26 (85%) |
+| Tenth | 518 s | By feel | 2 of 2 | 140 of 147 (95%) |
+| Eleventh | 244 s | By ear | **10 of 11** | **235 of 245 (96%)** |
+
+- **10 of 11 by ear.** Someone guessing gets that many or more about once in 170 tries. They heard their own heart, as the camera read it, and chose the light that beat with it.
+  This shows that the game can be played and that the two lights can be told apart. It does not show that a person can recognize their own heart without hearing it: 2 rounds by feel are too few to say anything.
+- **The first design was too hard to use.** It asked for two fingers on the neck, and the person could not find their pulse well. Now hearing it is the normal way, and feeling it is the hard mode, with the key H.
+- In the ninth and tenth rides the face was too low in the picture almost half of the time, and in part of them the room was too dark. Without a pulse there is no game. With a better seat and light, the eleventh had 98% of its time without a warning, and its first pulse after 19 s.
+- In the ninth ride the key G turned the game off without a word, because it was pressed twice while the ride was stopped. Now it always answers, and a second press while waiting does nothing.
+- The glow was shown in all three, the first times with a live camera. The color changed by 0.5% to 0.6%.
+- The thumps of the heart were too low for small speakers. The part above 250 Hz, which those can play, is now 57 times stronger during the game.
 
 ### Showing a faster heart
 

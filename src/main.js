@@ -9,7 +9,7 @@ const windowed = process.argv.includes('--windowed');
 let win = null;
 
 const camera = new PulseCamera(message => {
-  if (win && !win.isDestroyed()) win.webContents.send(message.type === 'picture' ? 'camera:picture' : 'camera:numbers', message);
+  if (win && !win.isDestroyed()) win.webContents.send({ picture: 'camera:picture', colors: 'camera:colors' }[message.type] ?? 'camera:numbers', message);
 });
 
 function openWindow() {
@@ -50,7 +50,9 @@ ipcMain.handle('camera:stop', (event, score) => {
 });
 ipcMain.on('camera:push', (event, t, locked) => { if (fromOurPage(event) && Number.isFinite(t)) camera.addPush(t, !!locked); });
 ipcMain.on('camera:note', (event, t, kind) => { if (fromOurPage(event) && Number.isFinite(t) && NOTES.includes(kind)) camera.addNote(t, kind); });
-ipcMain.on('camera:look', (event, on) => { if (fromOurPage(event)) camera.looking = !!on; });
+ipcMain.on('camera:round', (event, t, seconds, right, difference, byEar) => { if (fromOurPage(event) && [t, seconds, difference].every(Number.isFinite)) camera.addRound(t, seconds, !!right, difference, !!byEar); });
+ipcMain.on('camera:glow', (event, ...glow) => { if (fromOurPage(event) && glow.length === 6 && glow.every(Number.isFinite)) camera.setGlow(...glow); });
+ipcMain.on('camera:look', (event, on, measure) => { if (fromOurPage(event)) { camera.looking = !!on; camera.measuring = !!measure; } });
 ipcMain.handle('sessions:last', event => fromOurPage(event) ? lastSession() : null);
 
 app.whenReady().then(() => {

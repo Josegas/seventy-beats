@@ -8,6 +8,7 @@
     "start": "node scripts/start.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "results": "node scripts/results.mjs",
+    "people": "node scripts/people.mjs",
     "web": "node scripts/web.mjs"
   },
   "engines": {

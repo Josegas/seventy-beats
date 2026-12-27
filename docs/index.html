@@ -19,10 +19,10 @@
 <main id="ask">
   <p id="result" role="status" hidden></p>
   <h1>Ride a real heartbeat</h1>
-  <p>In about 70 beats, a heart at rest moves as much blood as the whole body holds. Go around once, pushed by a heartbeat.</p>
+  <p>In about 70 beats, a heart at rest moves as much blood as the whole body holds. Go around once, pushed by a heartbeat. Then a stranger’s heart joins in: can you tell which light is the heart you hear?</p>
   <ul>
     <li><b>A real ride:</b> an ordinary webcam read this pulse with the Presage SmartSpectra SDK. The page gets the same numbers, as late as they arrived, and predicts each next heartbeat again.</li>
-    <li><b>Checked:</b> a pulse oximeter, filmed during that ride, showed 153 heartbeats in a row. The app gave one push for each.</li>
+    <li><b>Checked:</b> a pulse oximeter, filmed during that ride, showed 153 heartbeats in a row. The app gave one push for each. It was also compared with a finger sensor on 18 people.</li>
     <li><b>Only numbers:</b> the person shared them for this page. There is no video of them, and this page does not use your camera.</li>
     <li><b>Your own heart:</b> that needs the app, a webcam and a Presage key.</li>
   </ul>
@@ -39,6 +39,7 @@
 <header id="corner"><span id="mode"></span><button id="leave"></button></header>
 <figure id="mirror">
   <canvas width="320" height="240" role="img" aria-label="Your camera picture"></canvas>
+  <canvas id="glow" width="80" height="60" aria-hidden="true"></canvas>
   <!-- Where to sit: far enough for the whole head and the shoulders -->
   <svg viewBox="0 0 320 240" aria-hidden="true"><ellipse cx="160" cy="82" rx="33" ry="43"/><path d="M144 121V137C144 149 86 146 76 179V240M176 121V137C176 149 234 146 244 179V240"/></svg>
   <!-- Fills while everything is fine. The first pulse needs that long in a row -->
@@ -56,6 +57,11 @@
   <!-- It shrinks smoothly. A number that changes every second would give the person a rhythm -->
   <progress id="left" max="1" value="0" aria-label="Time left"></progress>
   <small>Picture and sound are off, so they cannot guide you. If you can, also click or press Space on every beat.</small>
+</section>
+<section id="two">
+  <h2 id="two-title" role="status"></h2>
+  <p id="two-line"></p>
+  <div id="two-picks"><button value="-1">← This one</button><button value="1">This one →</button></div>
 </section>
 <section id="pulse">
   <canvas id="trail" width="440" height="110" role="img" aria-label="Pulse during this ride"></canvas>

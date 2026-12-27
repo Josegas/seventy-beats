@@ -8,6 +8,10 @@ const NO_FACE = 1;
 export const FINDING = 'Hold still. Finding your heart…';
 export const JUMPED = 'The pulse reading jumped, so I stopped. Hold still.';
 
+// The camera's wave peaks about 0.25 s after the moment you feel in your neck: a pulse takes about 0.2 s from its first
+// rise to its top, and the camera and the screen add a little. So each push goes out this many seconds before the peak.
+export const LEAD = .25;
+
 // SmartSpectra's reading sometimes jumps, from 71 to 90 per minute in a few seconds, while a pulse oximeter stays at 72.
 // Its confidence can stay at 100, so the app compares each reading with the ones before it.
 // Only upwards: the jumps went up, and a heart that rests after exercise really does fall this fast.
@@ -17,7 +21,7 @@ const PATIENCE = 60; // a new pace that lasts this many seconds is believed afte
 const median = a => { const b = a.toSorted((x, y) => x - y), n = b.length; return (b[(n - 1) >> 1] + b[n >> 1]) / 2; };
 
 export class Ride {
-  constructor({ lead = 0 } = {}) { this.lead = lead; this.clear(0); }
+  constructor({ lead = LEAD } = {}) { this.lead = lead; this.clear(0); }
 
   clear(now) {
     this.reading = new LiveReading();
@@ -69,6 +73,9 @@ export class Ride {
     this.last = now;
     return true;
   }
+
+  // The pushes can be felt from now on. Before this the app was showing something else
+  begin(now) { this.first = now; }
 
   // True while heartbeats are pushing
   riding(now) { return this.clock.next !== null && now - this.last < 3; }

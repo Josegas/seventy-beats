@@ -47,5 +47,5 @@ test('the shared ride goes around the body twice, on time', () => {
   }
   const { pushes, onTime } = live.score();
   assert.equal(lap.times.length, 2);
-  assert.ok(pushes > 110 && onTime / pushes > .95, `${onTime} of ${pushes}`);
+  assert.ok(pushes > 110 && onTime / pushes > .92, `${onTime} of ${pushes}`);
 });

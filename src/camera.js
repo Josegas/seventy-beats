@@ -62,16 +62,34 @@ function smallPicture(frame, width, height, stride, format) {
   }
   return { type: 'picture', width: w, height: h, pixels };
 }
+// For the glow of your blood: how green each of 80 by 60 parts of the picture is compared with red, as a logarithm.
+// It averages every pixel, because the change is much smaller than the noise of one. null for a gray picture.
+const COLUMNS = 80, ROWS = 60;
+function colorParts(frame, width, height, stride, format) {
+  const [r, g, b, size] = PIXELS[format], w = Math.floor(width / COLUMNS), h = Math.floor(height / ROWS);
+  if (r === b || !w || !h) return null;
+  const cells = new Float32Array(COLUMNS * ROWS), many = w * h;
+  for (let row = 0, i = 0; row < ROWS; row++) for (let column = 0; column < COLUMNS; column++, i++) {
+    let red = 0, green = 0;
+    for (let y = row * h; y < (row + 1) * h; y++) {
+      for (let at = y * stride + column * w * size, end = at + w * size; at < end; at += size) { red += frame[at + r]; green += frame[at + g]; }
+    }
+    cells[i] = Math.log((green + many) / (red + many));
+  }
+  return cells;
+}
 
 // ---------- one camera session at a time
 class PulseCamera {
-  constructor(send, folder) { this.send = send; this.folder = folder; this.sdk = null; this.looking = false; this.busy = Promise.resolve(); }
+  constructor(send, folder) { this.send = send; this.folder = folder; this.sdk = null; this.looking = false; this.measuring = false; this.busy = Promise.resolve(); }
 
   start(apiKey) { return this.queue(() => this.open(apiKey)); }
   stop() { return this.queue(() => this.close()); }
   // The window decides when to push and how well it did. Both are saved with the session.
   addPush(t, locked) { if (this.sdk) this.session.recording.addPush(t, locked); }
   addNote(t, kind) { if (this.sdk) this.session.recording.addNote(t, kind); }
+  addRound(...round) { if (this.sdk) this.session.recording.addRound(...round); }
+  setGlow(...glow) { if (this.sdk) this.session.recording.glow = glow; }
   setScore(score) { if (this.sdk) this.session.recording.score = score; }
   queue(job) { return this.busy = this.busy.then(job, job); }
 
@@ -100,12 +118,15 @@ class PulseCamera {
     // used is false when the computer was too busy to read that frame
     sdk.on('frameSentThrough', used => { s.count++; if (!used) s.dropped++; s.frames.push(performance.now()); });
     // The picture is copied only while the window shows it, 15 times per second. It is never saved.
+    // Until the first pulse, the average colors of its parts go with it, on every frame.
     let shownAt = -Infinity;
     sdk.on('videoOutput', (...frame) => {
-      const now = performance.now();
-      if (!this.looking || sdk !== this.sdk || now - shownAt < 60) return;
+      if (!this.looking || sdk !== this.sdk) return;
+      const now = performance.now(), date = Date.now() / 1000, stamp = seconds(frame[5]), t = Math.abs(stamp - date) < 5 ? stamp : date;
+      if (this.measuring) { const cells = colorParts(...frame); if (cells) this.send({ type: 'colors', t, cells }); }
+      if (now - shownAt < 60) return;
       shownAt = now;
-      this.send(smallPicture(...frame));
+      this.send({ ...smallPicture(...frame), t });
     });
     sdk.on('error', (code, message) => this.fail(sdk, code, message));
     try {

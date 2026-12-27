@@ -55,3 +55,17 @@ test('the places come in the order blood visits them, and the lap closes without
     for (let b = 0; b < 70; b += .25) assert.ok(Math.abs(lookAt(b)[key] - lookAt(b + .25)[key]) < .2, `${key} jumps at ${b}`);
   }
 });
+
+test('while two hearts beat, nothing in the motion gives your beat away, and the lap keeps its place', () => {
+  const motion = new HeartMotion(), gap = 60 / 72;
+  let t = 1, n = 0;
+  const beat = () => { motion.beat(t); n++; t += gap; };
+  for (let i = 0; i < 10; i++) beat();
+  motion.glide(true, t, gap);
+  const seen = [];
+  for (let i = 0; i < 16; i++) { beat(); if (i > 1) for (let u = 0; u < gap; u += .02) { const s = motion.state(t - gap + u); seen.push([motion.v(t - gap + u), s.base, s.k, s.ahead, s.home, Math.max(...s.amps)]); } }
+  for (let k = 0; k < 6; k++) { const all = seen.map(s => s[k]); assert.ok(Math.max(...all) - Math.min(...all) < .02 * (k ? 1 : 36), `value ${k} follows the beat`); }
+  motion.glide(false, t);
+  for (let i = 0; i < 6; i++) beat();
+  assert.ok(Math.abs(motion.lapAt(t) - n) < .5, `${motion.lapAt(t).toFixed(2)} steps after ${n} beats`);
+});

@@ -35,10 +35,12 @@ export class HeartSound {
 
   // period: seconds between beats. The second thump comes sooner when the heart is fast.
   // lift: 0 with a calm pulse, 1 with a fast one. A fast heart beats harder and higher.
-  beat(period = .86, lift = 0) {
+  // knock: adds a higher part. The speakers of a laptop or a phone lose the low one, and in the game you must hear it.
+  beat(period = .86, lift = 0, knock = false) {
     const now = this.c.currentTime;
     this.thump(now, 92 + 14 * lift, 46, 1);
     if (lift > .05) this.thump(now, 190, 95, .45 * lift);
+    if (knock) this.thump(now, 520, 260, .4);
     this.thump(now + Math.min(.32, Math.max(.18, .38 * period)), 118, 64, .5);
   }
 
