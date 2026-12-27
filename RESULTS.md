@@ -116,6 +116,17 @@ The same day, 329 seconds. The person left three more times. Together with the s
 - Pushes on a clear pulse: 96 of 134 on time (72%). First pulse after 42 s, over the goal of 30, because of the shoulders again.
 - Good light alone does not make every ride as good as the fifth. Sitting very still seems to matter as much.
 
+### Eighth ride, the lap filmed with the oximeter
+
+The same day, 246 seconds, the first real ride with the lap, the pulse on screen and the lighter scene. One phone, held in the hand, filmed the app and the oximeter in the same picture.
+
+- **Four laps of 70 heartbeats: 52, 51, 51 and 51 seconds.** One of them is on film from end to end, without a cut.
+- Between 2:29 and 3:39 of the clip I read a frame about every 1.5 seconds, by eye. Both numbers can be read in 33 of them. **In 28 of the 33 they are 2 or fewer apart.** The other five are 3 to 6 apart; the worst, twice, is 76 in the app and 82 on the oximeter.
+- Pushes on a clear pulse: 199 of 227 on time (88%). Another 68 only followed the rate. First pulse after 28 s.
+- The camera kept 30 frames per second, never under 29.5, with the new scene. The frames per second of the scene were not written down.
+- Once the ride stopped by itself and said that the reading had jumped. The camera had gone up to about 90 while the oximeter, in the last clear frame before, showed about 80.
+- The pulse stayed calm, so this ride does not test the words for a faster heart.
+
 ### Showing a faster heart
 
 In the sixth ride the pulse fell from about 120 to 85 in ten seconds, so the fast part was easy to miss. Now the screen shows the calm pulse, the pulse now and a line that keeps the rise.
@@ -184,15 +195,17 @@ Full screen on a laptop with an RTX 3050 and a 144 Hz screen: 72 frames per seco
 Measured with the simulated heart while another program was using the same graphics card.
 
 The laptop's other card, an Intel UHD, is closer to what many people have. The first web page ran there at about 6 frames per second, so it dropped to 560×315, and on a full screen it looked blurry.
-The drawing was then rewritten to look the same with less work: the blur is made at half size, random numbers come from a small picture, and the last steps are one. Time on that card for one picture, counted by the system for this app only:
+The drawing was then rewritten to look the same with less work: the blur is made at half size, random numbers come from a small picture, and the last steps are one. Time for one picture. The system counted it for this app only on the Intel card; on the RTX 3050 it is the average of 20 pictures:
 
 | Picture | Before | Now |
 | --- | --- | --- |
-| 1440×810 | 117 ms | 29 ms |
-| 1193×671, simpler shapes | | 15 ms |
+| Intel UHD, 1440×810 | 117 ms | 29 ms |
+| Intel UHD, 1193×671, simpler shapes | | 15 ms |
+| RTX 3050, 1440×810 | 12 ms | 3 ms |
+| RTX 3050, 1920×1080 | | 4 ms |
 
 Now it fills any window. It starts with up to 1920×1080, counts its frames, and draws a lighter picture after two slow seconds.
-Not measured yet: the frames per second of this version on a full screen that nothing else is using, and together with the camera.
+Not measured yet: the frames per second of the scene on a full screen that nothing else is using, and while the camera is reading. The eighth ride used both together and the camera kept its 30 frames per second, but the speed of the scene was not written down.
 
 ## What went wrong
 
@@ -214,6 +227,8 @@ SmartSpectra needs 12 to 16 seconds without a warning before the first pulse, bo
   Playing the saved rides again, the pushes during the jumps went from 146 to 22, and the good parts kept all of theirs. The rule was made with the third and fourth rides. The fifth, which it had never seen, gave no false alarm. The sixth gave one, because at first the rule also stopped a pulse that fell.
   The price: a real change that fast, without losing the camera, also stops the ride for up to a minute.
 - After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
+
+The first version of the lighter scene did not start in the app at all: the buttons did nothing. It asked for the fast card in a way that fails with Vulkan, and it had only been tested on the other card. A person found it, not the tests. Now only the web page asks, and the app says so when the scene cannot start.
 
 Found while reviewing the code, before that first try, and fixed:
 

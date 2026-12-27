@@ -12,7 +12,13 @@ import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
 
 const $ = id => document.getElementById(id);
-const scene = createScene({ width: innerWidth, height: innerHeight, parent: $('stage') });
+let scene;
+try { scene = createScene({ width: innerWidth, height: innerHeight, parent: $('stage'), fastCard: !!window.camera.web }); } catch (error) {
+  // Without this, the first screen would show buttons that do nothing
+  $('problem').textContent = 'The scene could not start on this graphics card. Close other heavy programs and try again.';
+  $('problem').hidden = false;
+  throw error;
+}
 const motion = new HeartMotion();
 const lap = new Lap();
 const pulse = new Pulse();

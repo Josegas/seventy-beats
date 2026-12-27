@@ -83,8 +83,9 @@ function noiseTextures(n=256){ const R=rng(5),v=new Uint8Array(n*n).map(()=>R()*
 // Builds the renderer and returns {draw}. draw() takes the object made by HeartMotion.state().
 // From the finest picture to the lightest. pixels: how many are drawn. light: simpler shapes and edges, for slow cards.
 export const QUALITY=[{pixels:2.08e6},{pixels:1.3e6,light:true},{pixels:.8e6,light:true},{pixels:.45e6,light:true}];
-export function createScene({width=1280,height=720,parent=document.body}={}){ const W=width,H=height;
-  const r=new THREE.WebGLRenderer({antialias:false,depth:false,alpha:false,powerPreference:'high-performance'}); r.setSize(W,H,false); r.setPixelRatio(1); parent.appendChild(r.domElement);
+// fastCard: ask for the faster of two graphics cards. Only for the web page: in the app, with Vulkan, asking for it fails.
+export function createScene({width=1280,height=720,parent=document.body,fastCard=false}={}){ const W=width,H=height;
+  const renderer=more=>new THREE.WebGLRenderer({antialias:false,depth:false,alpha:false,...more}); let r; if(fastCard)try{r=renderer({powerPreference:'high-performance'});}catch{/* the usual card, then */} r??=renderer(); r.setSize(W,H,false); r.setPixelRatio(1); parent.appendChild(r.domElement);
   const sc=new THREE.Scene(); sc.background=new THREE.Color(.012,.001,.002); const cam=new THREE.PerspectiveCamera(66,16/9,.1,400);
   const U={uCam:{value:0},uTime:{value:0},uPulse:{value:new THREE.Vector4()},uAmp:{value:new THREE.Vector4()},uAtom:{value:new THREE.Vector3()},uCamPos:{value:new THREE.Vector3()},uFlow:{value:0},uBase:{value:.5},uStart:{value:30},uLift:{value:0},uFocus:{value:17},uLook:{value:lookTexture()}}; [U.uNoise,U.uSpots]=noiseTextures().map(value=>({value}));
   const walls=[new THREE.PlaneGeometry(1,1,460,150),new THREE.PlaneGeometry(1,1,230,75)]; const wall=new THREE.Mesh(walls[0],new THREE.ShaderMaterial({vertexShader:wallV,fragmentShader:wallF,uniforms:U,side:THREE.DoubleSide})); wall.frustumCulled=false; sc.add(wall);
