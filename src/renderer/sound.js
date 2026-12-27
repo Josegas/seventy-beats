@@ -16,6 +16,9 @@ export class HeartSound {
     noise.start();
   }
 
+  // A browser keeps sound off until the first click
+  wake() { if (this.c.state === 'suspended') this.c.resume(); }
+
   mute(on) { this.out.gain.setTargetAtTime(on ? 0 : .9, this.c.currentTime, .02); }
 
   thump(at, from, to, level) {
@@ -31,16 +34,18 @@ export class HeartSound {
   }
 
   // period: seconds between beats. The second thump comes sooner when the heart is fast.
-  beat(period = .86) {
+  // lift: 0 with a calm pulse, 1 with a fast one. A fast heart beats harder and higher.
+  beat(period = .86, lift = 0) {
     const now = this.c.currentTime;
-    this.thump(now, 92, 46, 1);
+    this.thump(now, 92 + 14 * lift, 46, 1);
+    if (lift > .05) this.thump(now, 190, 95, .45 * lift);
     this.thump(now + Math.min(.32, Math.max(.18, .38 * period)), 118, 64, .5);
   }
 
   // speed: blood speed from HeartMotion.v(), from about 0.3 at rest to 90 at the top of a push
-  flow(speed) {
+  flow(speed, lift = 0) {
     const x = Math.min(1, speed / 90), now = this.c.currentTime;
     this.blood.gain.setTargetAtTime(.015 + .5 * Math.pow(x, .8), now, .04);
-    this.tone.frequency.setTargetAtTime(110 + 520 * x, now, .05);
+    this.tone.frequency.setTargetAtTime(110 + 520 * x * (1 + .6 * lift), now, .05);
   }
 }

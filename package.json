@@ -2,12 +2,13 @@
   "name": "seventy-beats",
   "version": "0.2.0",
   "private": true,
-  "description": "Ride inside an artery, pushed by your own heartbeat.",
+  "description": "Ride once around the body in 70 heartbeats, pushed by your own.",
   "main": "src/main.js",
   "scripts": {
     "start": "node scripts/start.mjs",
     "test": "node --test \"test/*.test.mjs\"",
-    "results": "node scripts/results.mjs"
+    "results": "node scripts/results.mjs",
+    "web": "node scripts/web.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

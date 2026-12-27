@@ -4,7 +4,7 @@ const OK = 0, NO_SHOULDERS = 7, TOO_HIGH = 15;
 export class LiveReading {
   constructor() { this.clear(0); }
   clear(now) {
-    this.started = now; this.fps = null; this.code = null; this.codeAt = now; this.codes = []; this.said = OK; this.saidAt = now; this.rate = null; this.rateAt = -Infinity;
+    this.started = now; this.fps = null; this.code = null; this.codeAt = now; this.codes = []; this.said = OK; this.saidAt = now; this.rate = null; this.rates = []; this.rateAt = -Infinity;
     this.wave = []; this.waveAt = -Infinity; this.delay = null; this.firstPulse = null; this.clockGap = null;
   }
   // now: seconds since 1970 on this window's clock, the same clock as the SDK timestamps
@@ -17,6 +17,8 @@ export class LiveReading {
     }
     if (message.type !== 'pulse') return;
     this.clockGap = now - message.now;
+    this.rates.push(...message.rate.map(r => ({ ...r, at: now })));
+    while (this.rates[0]?.at < now - 1.2) this.rates.shift();
     if (message.rate.length) { this.rate = message.rate.at(-1); this.rateAt = now; this.firstPulse ??= now - this.started; }
     const newest = this.wave.at(-1)?.t ?? -Infinity, fresh = message.wave.filter(p => p.t > newest);
     if (fresh.length) {
@@ -27,6 +29,8 @@ export class LiveReading {
     }
   }
   fresh(now) { return now - this.rateAt < 3; }
+  // The clearest reading of the last second: right after exercise, clear and unclear ones arrive mixed
+  clearest(now) { return this.rates.filter(r => r.at > now - 1.2).sort((a, b) => b.confidence - a.confidence)[0] ?? this.rate; }
 
   // Seconds since the last trouble. SmartSpectra starts over after any slip: one of 0.04 s cost 12 s in a real ride.
   steady(now) { return this.code === OK ? now - this.codeAt : 0; }

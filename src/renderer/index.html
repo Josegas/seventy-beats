@@ -51,6 +51,11 @@
   <progress id="left" max="1" value="0" aria-label="Time left"></progress>
   <small>Picture and sound are off, so they cannot guide you. If you can, also click or press Space on every beat.</small>
 </section>
+<section id="pulse">
+  <canvas id="trail" width="440" height="110" role="img" aria-label="Pulse during this ride"></canvas>
+  <p><b id="bpm">–</b> <span>beats per minute<br><span id="calm"></span></span></p>
+</section>
+<div id="hearts"><button value="beat">One beat</button><button value="70">70 per minute</button><button value="105">105 per minute</button><button value="0">Stop the heart</button></div>
 <p id="caption" role="status"></p>
 <p id="keys"></p>
 <p id="notice">Illustration, not to scale. Not a medical device.</p>

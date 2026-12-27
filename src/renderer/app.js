@@ -1,18 +1,21 @@
 // Four states: ask for permission, ride live, replay a saved ride, or ride with a simulated heart.
 // A simulated beat and a camera reading are never shown together, and each state carries its own label.
-import { createScene, HeartMotion } from './scene.js';
+import { createScene, HeartMotion, QUALITY } from './scene.js';
 import { HeartSound } from './sound.js';
+import { Pace } from './pace.js';
 import { Lap, BEATS, placeAt, lapWords, lapsWords } from './lap.js';
 import { drawWave } from './live.js';
 import { Ride, scoreWords, FINDING } from './ride.js';
+import { Pulse, drawTrail } from './pulse.js';
 import { NeckTest } from './neck-test.js';
 import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
 
 const $ = id => document.getElementById(id);
-const scene = createScene({ width: 1440, height: 810, parent: $('stage') }); // 1.17 megapixels, scaled by CSS
+const scene = createScene({ width: innerWidth, height: innerHeight, parent: $('stage') });
 const motion = new HeartMotion();
 const lap = new Lap();
+const pulse = new Pulse();
 const sound = new HeartSound();
 const ride = new Ride();
 const start = performance.now();
@@ -26,7 +29,10 @@ const MODES = {
   live: { label: 'LIVE', leave: 'Turn camera off', keys: 'C: see yourself  ·  D: numbers  ·  F: full screen  ·  Esc: turn camera off' },
   replay: { label: 'REPLAY', leave: 'Back', keys: 'D: numbers  ·  F: full screen  ·  Esc: back' },
 };
-let mode = 'ask', replay = null, leaving = false;
+let mode = 'ask', replay = null, leaving = false, pulseAt = -Infinity;
+// On the web page the saved ride belongs to someone else, so the words change from "your" to "their"
+const whose = () => mode === 'simulated' ? 'The' : mode === 'replay' && window.camera.web ? 'Their' : 'Your';
+const reword = text => whose() === 'Their' ? text.replace(/^Hold still\. /, '').replaceAll('your', 'their').replaceAll('Your', 'Their') : text;
 function setMode(name, { trouble = '', result = '' } = {}) {
   mode = name;
   document.body.classList.remove(...Object.keys(MODES));
@@ -46,6 +52,8 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   first = null; last = -Infinity;
   motion.restart();
   lap.clear();
+  pulse.clear();
+  pulseAt = -Infinity;
   setCaption('');
   wake();
 }
@@ -66,7 +74,7 @@ function testCaption(words) {
   return words === FINDING ? 'Two fingers on your neck, and hold still. The test starts by itself.' : words;
 }
 
-$('simulate').addEventListener('click', () => { $('simulate').blur(); setMode('simulated'); });
+$('simulate').addEventListener('click', () => { $('simulate').blur(); sound.wake(); setMode('simulated'); setRate(70); });
 $('turn-on').addEventListener('click', async () => {
   const button = $('turn-on');
   button.disabled = $('simulate').disabled = true;
@@ -82,7 +90,7 @@ async function leave() {
   if (leaving || mode === 'ask') return;
   leaving = true;
   let trouble = '';
-  const from = mode, score = ride.score(), result = from === 'simulated' ? '' : lapsWords(lap.times) + scoreWords(score);
+  const from = mode, score = ride.score(), result = from === 'simulated' ? '' : reword(lapsWords(lap.times) + pulse.summary(whose()) + scoreWords(score));
   if (from === 'live') {
     $('leave').textContent = 'Turning off…';
     const { off } = await window.camera.stop(score).catch(() => ({ off: false }));
@@ -98,11 +106,11 @@ window.camera.onNumbers(message => {
 });
 
 // ---------- the person's own picture, to find a good place and good light
-// It shows by itself while nothing pushes. The C key shows or hides it at any other time.
+// Big while nothing pushes, small in the corner during the ride. The C key hides it or brings it back.
 let view = null, looking = false;
 function updateMirror(now) {
   const riding = ride.riding(now), blind = document.body.classList.contains('blind');
-  const wanted = mode === 'live' && !leaving && !blind && (view ?? !riding);
+  const wanted = mode === 'live' && !leaving && !blind && (view ?? true);
   if (wanted !== looking) { looking = wanted; window.camera.look(looking); }
   if (!looking) document.body.classList.remove('mirror');
   else document.body.classList.toggle('corner', riding);
@@ -126,13 +134,14 @@ async function startReplay() {
   replay = new Replay(saved, epoch());
   setMode('replay');
 }
-$('replay').addEventListener('click', () => { $('replay').blur(); startReplay(); });
+$('replay').addEventListener('click', () => { $('replay').blur(); sound.wake(); startReplay(); });
 
 // ---------- simulated heart
-let bpm = 0, next = Infinity, first = null, last = -Infinity, spedUpAt = -Infinity;
+let bpm = 0, next = Infinity, first = null, last = -Infinity, gap = null;
 
 function beat(t) {
-  sound.beat(t - last < 1.5 ? t - last : undefined);
+  gap = t - last < 1.5 ? t - last : null;
+  sound.beat(gap ?? undefined, motion.lift);
   motion.beat(t);
   lap.push(t);
   if (t - last > 6) first = t;                  // the heart comes back after a long silence
@@ -141,8 +150,6 @@ function beat(t) {
 
 function setRate(value) {
   const t = clock();
-  if (value > bpm && bpm > 0) spedUpAt = t;
-  if (value < bpm) spedUpAt = -Infinity;
   if (!value) next = Infinity;
   else if (!bpm) next = t;
   else next = Math.min(next, last + 60 / value);
@@ -151,9 +158,8 @@ function setRate(value) {
 
 // ---------- text on screen
 function simulatedCaption(t) {
-  if (t - last > 6) return 'Finding your heart…';
+  if (t - last > 3) return 'No heartbeat, no ride.';
   if (t - first < 3) return '';
-  if (t - spedUpAt < 7) return 'The heart speeds up. So do you.';
   return t - first < 10 ? 'Every beat pushes you.' : '';
 }
 let place = null, placeSince = 0;
@@ -161,11 +167,30 @@ function updateLap(t) {
   const on = mode !== 'ask' && lap.pushes > 0, here = on ? placeAt(motion.lapAt(t)) : null;
   if (here !== place) {
     place = here; placeSince = t;
-    if (here) { $('place').textContent = here.name; $('about').textContent = here.line; }
+    if (here) { $('place').textContent = here.name; $('about').textContent = reword(here.line); }
   }
   $('lap').classList.toggle('on', on);
   $('about').classList.toggle('on', on && t - placeSince < 6 && !lapDone(t));
   if ($('beats').value !== lap.beat) { $('beats').value = lap.beat; $('count').textContent = `${lap.beat} of ${BEATS} heartbeats`; }
+}
+// The pulse that is pushing right now: from the camera, or from the simulated heart
+function pulseNow(t, e) {
+  if (mode === 'simulated') {
+    const v = bpm || (t - last < 1.5 && gap ? 60 / gap : 0);
+    return v ? { v, confidence: 100 } : null;
+  }
+  return ride.riding(e) && ride.reading.fresh(e) ? ride.reading.clearest(e) : null;
+}
+function updatePulse(t, e, dt) {
+  motion.lift = pulse.ease(dt);
+  if (mode === 'ask' || t - pulseAt < 1) return;
+  pulseAt = t;
+  pulse.add(t, pulseNow(t, e));
+  $('pulse').classList.toggle('on', lap.pushes > 0);
+  $('pulse').classList.toggle('up', pulse.up);
+  $('bpm').textContent = pulse.now === null ? '–' : Math.round(pulse.now);
+  $('calm').textContent = pulse.calm === null ? '' : `calm: ${Math.round(pulse.calm)}`;
+  drawTrail($('trail'), pulse, t);
 }
 const lapDone = t => t - lap.doneAt < 7 ? lapWords(lap.times.at(-1)) : '';
 let shown = '';
@@ -207,11 +232,26 @@ addEventListener('keydown', e => {
     takeNote(note, e);
   }
   if (mode !== 'simulated') return;
-  if (e.code === 'Space') { e.preventDefault(); beat(clock()); if (bpm) next = last + 60 / bpm; }
+  if (e.code === 'Space') { e.preventDefault(); oneBeat(); }
   else if (e.key === '1') setRate(70);
   else if (e.key === '2') setRate(105);
   else if (e.key === '0') setRate(0);
 });
+
+// The same controls as buttons, for a mouse or a finger
+function oneBeat() { beat(clock()); if (bpm) next = last + 60 / bpm; }
+$('hearts').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button || mode !== 'simulated') return;
+  button.blur();
+  if (button.value === 'beat') oneBeat(); else setRate(+button.value);
+});
+
+// ---------- the picture fills the window, and gets lighter on a slower graphics card
+const pace = new Pace(QUALITY.length);
+function fitScene() { scene.fit(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio, QUALITY[pace.level]); }
+addEventListener('resize', fitScene);
+fitScene();
 
 // ---------- numbers panel (key D)
 const gl = scene.r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -227,7 +267,7 @@ let panelAt = 0;
 function updatePanel(now) {
   if ($('panel').hidden || mode === 'ask' || now - panelAt < 250) return;
   panelAt = now;
-  const s = stats(), lines = [`scene       ${show(s?.fps, 0)} frames per second, 95% under ${show(s?.slow, 1, ' ms')}`];
+  const s = stats(), lines = [`scene       ${show(s?.fps, 0)} frames per second, 95% under ${show(s?.slow, 1, ' ms')}, ${scene.r.domElement.width}×${scene.r.domElement.height}`];
   if (mode === 'simulated') lines.push(`heart       ${bpm || 'no'} beats per minute (simulated)`);
   else {
     const e = epoch(), live = ride.reading, score = ride.score();
@@ -252,8 +292,10 @@ function updatePanel(now) {
 let drawnAt = -Infinity;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (now - drawnAt < 12.5) return;
+  const took = now - drawnAt;
+  if (took < 12.5) return;
   drawnAt = now;
+  if (pace.frame(now, document.hidden)) fitScene();
   frames.push(now);
   while (frames[0] < now - 5000) frames.shift();
   const t = clock(), e = epoch();
@@ -264,16 +306,17 @@ function frame(now) {
   }
   if (mode === 'replay' && replay.done(e)) leave();
   if (mode === 'simulated' && t >= next) { beat(t); next = Math.max(next + 60 / bpm, t); }
+  updatePulse(t, e, Math.min(.1, took / 1000));
   scene.draw(motion.state(t));
-  sound.flow(motion.v(t));
+  sound.flow(motion.v(t), motion.lift);
   updateLap(t);
-  if (mode === 'simulated') setCaption(lapDone(t) || simulatedCaption(t));
+  if (mode === 'simulated') setCaption(lapDone(t) || pulse.words(t, whose()) || simulatedCaption(t));
   updateTest(e);
-  if (mode === 'live' || mode === 'replay') setCaption(test ? testCaption(ride.caption(e)) : ride.riding(e) && lapDone(t) || ride.caption(e));
+  if (mode === 'live' || mode === 'replay') setCaption(test ? testCaption(ride.caption(e)) : ride.riding(e) && (lapDone(t) || pulse.words(t, whose())) || reword(ride.caption(e)));
   updateMirror(e);
   updatePanel(now);
 }
 setMode('ask');
 requestAnimationFrame(frame);
 
-window.heart = { stats, card, ride, motion, lap }; // read by the checks
+window.heart = { stats, card, ride, motion, lap, pulse }; // read by the checks

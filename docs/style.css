@@ -1,0 +1,99 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #030001; color: #f6e7da; font-family: Inter, "Noto Sans", system-ui, sans-serif; }
+body.idle { cursor: none; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0; }
+#stage canvas { width: 100%; height: 100%; display: block; }
+
+button, a.button { font: inherit; color: inherit; text-decoration: none; cursor: pointer; padding: .7em 1.3em; border: 1px solid rgba(246, 231, 218, .45); border-radius: 999px; background: rgba(20, 4, 4, .6); }
+button:hover, a.button:hover { background: rgba(70, 14, 12, .8); }
+button:focus-visible, a.button:focus-visible { outline: 3px solid #ffc34d; outline-offset: 3px; }
+button.main { background: #ffc34d; border-color: #ffc34d; color: #240703; font-weight: 600; }
+button.main:hover { background: #ffd47a; }
+button:disabled { opacity: .55; cursor: default; }
+
+/* Permission screen */
+#ask { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 1.1em; box-sizing: border-box; padding: 0 max(6vw, 24px); background: linear-gradient(90deg, rgba(6, 1, 1, .94) 0 45%, rgba(6, 1, 1, .55) 75%, rgba(6, 1, 1, .2)); font-size: max(15px, 2vh); line-height: 1.5; }
+body.ask #ask { display: flex; }
+#ask > * { margin: 0; max-width: 40em; }
+#ask h1 { font-size: 2.3em; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+#ask ul { padding: 0; list-style: none; display: grid; gap: .55em; }
+#ask li b { color: #ffc34d; font-weight: 600; }
+#ask code { font: .92em ui-monospace, monospace; }
+#ask .buttons { display: flex; flex-wrap: wrap; gap: .8em; margin-top: .4em; }
+#ask .tip { opacity: .8; }
+#result { padding: .7em 1em; border-left: 3px solid #ffc34d; background: rgba(70, 40, 6, .5); }
+#problem { padding: .7em 1em; border-left: 3px solid #ff7a5c; background: rgba(90, 16, 10, .55); }
+
+/* While riding */
+#corner { position: fixed; top: 1.6vh; left: 1.4vw; display: flex; align-items: center; gap: 1em; font-size: max(13px, 1.5vh); }
+#mode { letter-spacing: .14em; opacity: .85; text-shadow: 0 0 .5em rgba(0, 0, 0, .85); }
+body.live #mode::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .6em; border-radius: 50%; background: #ff4b3a; }
+#caption, #keys, #notice { position: fixed; left: 0; right: 0; margin: 0; text-align: center; text-shadow: 0 0 .5em rgba(0, 0, 0, .85); }
+#caption { bottom: 9vh; font-size: max(20px, 3.1vh); font-weight: 300; opacity: 0; transition: opacity .7s ease; }
+#caption.on { opacity: .95; }
+#keys { bottom: 4.2vh; font-size: max(13px, 1.6vh); opacity: .7; transition: opacity .7s ease; }
+body.idle #keys { opacity: 0; }
+#notice { bottom: 1.4vh; font-size: max(12px, 1.3vh); opacity: .6; }
+/* Where you are in the lap */
+#lap { position: fixed; top: 3vh; left: 50%; width: min(64vh, 60vw); transform: translateX(-50%); text-align: center; text-shadow: 0 0 .5em rgba(0, 0, 0, .85); opacity: 0; transition: opacity .7s ease; }
+#lap.on { opacity: 1; }
+#lap h2, #lap p { margin: 0; font-weight: 300; }
+#lap h2 { font-size: max(22px, 3.4vh); letter-spacing: .04em; }
+#beats { display: block; border: 0; width: 100%; height: .5vh; margin: 1vh 0; appearance: none; background: rgba(246, 231, 218, .25); border-radius: 9px; overflow: hidden; }
+#beats::-webkit-progress-bar { background: none; }
+#beats::-webkit-progress-value { background: #ffc34d; }
+#beats::-moz-progress-bar { background: #ffc34d; }
+#count { font-size: max(13px, 1.6vh); opacity: .8; }
+#about { margin-top: 1vh !important; font-size: max(16px, 2.2vh); line-height: 1.35; opacity: 0; transition: opacity .7s ease; text-wrap: balance; }
+#about.on { opacity: .95; }
+/* Your pulse now, your calm pulse, and the line of the whole ride */
+#pulse { position: fixed; left: 1.8vw; bottom: 6vh; width: min(24vw, 44vh); text-shadow: 0 0 .5em rgba(0, 0, 0, .85); opacity: 0; transition: opacity .7s ease; }
+#pulse.on { opacity: 1; }
+#pulse canvas { display: block; width: 100%; }
+#pulse p { display: flex; align-items: center; gap: .8em; margin: 0; font-size: max(13px, 1.7vh); line-height: 1.3; }
+#bpm { min-width: 1.7em; font-size: max(40px, 7.5vh); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; transition: color .5s ease; }
+#pulse.up #bpm { color: #ffc34d; }
+#hearts { position: fixed; left: 0; right: 0; bottom: 8.5vh; display: none; justify-content: center; flex-wrap: wrap; gap: .7em; font-size: max(14px, 1.7vh); }
+body.simulated #hearts { display: flex; }
+body.simulated #caption { bottom: 17vh; }
+#panel { position: fixed; top: 1.6vh; right: 1.4vw; padding: .8em 1em; background: rgba(0, 0, 0, .6); border-radius: 6px; }
+#panel pre { margin: 0; font: max(13px, 1.5vh)/1.5 ui-monospace, monospace; }
+#panel canvas { display: block; margin-top: .6em; width: 420px; max-width: 100%; }
+/* The person's own picture: big while the pulse is being found, small in the corner if asked for during the ride */
+#mirror { position: fixed; top: 13vh; left: calc(50vw - 38vh); width: 76vh; height: 57vh; margin: 0; overflow: hidden; border-radius: 2vh; box-shadow: 0 0 0 .3vh #ff7a5c; opacity: 0; transform-origin: 100% 100%; transition: opacity .7s ease, transform .7s ease, box-shadow .3s ease; pointer-events: none; }
+#mirror canvas { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#mirror svg { position: absolute; inset: 0; fill: none; stroke: #ffc34d; stroke-width: 2; stroke-dasharray: 7 6; transition: opacity .3s ease; }
+#steady { position: absolute; left: 0; bottom: 0; width: 100%; height: 1.2vh; border: 0; appearance: none; background: rgba(6, 1, 1, .65); }
+#steady::-webkit-progress-bar { background: none; }
+#steady::-webkit-progress-value { background: #ffc34d; }
+body.corner #steady { display: none; }
+body.mirror #mirror { opacity: 1; }
+body.placed #mirror { box-shadow: 0 0 0 .3vh #ffc34d; }
+body.placed #mirror svg { opacity: 0; }
+body.corner #mirror { transform: translate(calc(48.6vw - 38vh), 24vh) scale(.42); }
+/* The neck test, read from far away */
+#blind { position: fixed; inset: 0; display: none; place-content: center; justify-items: center; gap: 3vh; text-align: center; font-size: max(20px, 3.4vh); }
+#blind h2, #blind p { margin: 0; font-weight: 400; }
+#blind h2 { font-size: 2em; }
+#blind small { font-size: .6em; opacity: .6; }
+#left { width: 50vw; height: 1.6vh; appearance: none; background: none; }
+#left::-webkit-progress-bar { background: none; }
+#left::-webkit-progress-value { background: #ffc34d; }
+body.blind #blind { display: grid; }
+body.blind #stage, body.blind #lap, body.blind #pulse, body.blind #caption, body.blind #panel { visibility: hidden; }
+body.ask #corner, body.ask #lap, body.ask #pulse, body.ask #caption, body.ask #keys, body.ask #panel, body.simulated #wave { display: none; }
+/* Small or touch screens */
+@media (hover: none), (max-width: 760px) { #keys { display: none; } }
+@media (max-width: 760px) {
+  #ask { justify-content: safe center; overflow-y: auto; padding-block: 24px 48px; background: rgba(6, 1, 1, .8); }
+  #trail { display: none !important; }
+  #lap { top: 9vh; width: 76vw; }
+  #pulse { bottom: 25vh; left: 0; right: 0; width: auto; }
+  #pulse p { justify-content: center; }
+  #caption, body.simulated #caption { bottom: 36vh; padding: 0 6vw; }
+}
+@media (max-height: 500px) {
+  #trail, #about { display: none !important; }
+  #hearts { bottom: 6vh; font-size: 12px; }
+  body.simulated #caption { bottom: 24vh; }
+}

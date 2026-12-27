@@ -116,6 +116,16 @@ The same day, 329 seconds. The person left three more times. Together with the s
 - Pushes on a clear pulse: 96 of 134 on time (72%). First pulse after 42 s, over the goal of 30, because of the shoulders again.
 - Good light alone does not make every ride as good as the fifth. Sitting very still seems to matter as much.
 
+### Showing a faster heart
+
+In the sixth ride the pulse fell from about 120 to 85 in ten seconds, so the fast part was easy to miss. Now the screen shows the calm pulse, the pulse now and a line that keeps the rise.
+All nine saved sessions were played again with it. No new ride has been made yet.
+
+- After the squats it says `Your pulse went up: 80 → 117`. The oximeter showed about 115.
+- In the five rides where the person only sat, it says nothing. The other two sessions never had a pulse. The first ride had a false rise, from 64 to 87 for 3 seconds. The first version of the rule believed it. Now it needs 4 seconds and a clear reading.
+- It also reported rises to 101 in the sixth ride and 105 in the seventh, after the person came back to the chair. No oximeter number exists for those moments.
+- The numbers of the rule were chosen with these same sessions, so a new ride is still needed to test it.
+
 ### The four tests
 
 The first two goals are met with a filmed pulse oximeter in place of the fingers on the neck, because the only try with fingers was not valid. The squats raised the pulse enough, but the faster ride hardly showed. Leaving is met. What counts as a pass:
@@ -172,6 +182,17 @@ Made by other participants with the SDK, and played through this app:
 
 Full screen on a laptop with an RTX 3050 and a 144 Hz screen: 72 frames per second, held on purpose, with 95% of the frames under 14 ms.
 Measured with the simulated heart while another program was using the same graphics card.
+
+The laptop's other card, an Intel UHD, is closer to what many people have. The first web page ran there at about 6 frames per second, so it dropped to 560×315, and on a full screen it looked blurry.
+The drawing was then rewritten to look the same with less work: the blur is made at half size, random numbers come from a small picture, and the last steps are one. Time on that card for one picture, counted by the system for this app only:
+
+| Picture | Before | Now |
+| --- | --- | --- |
+| 1440×810 | 117 ms | 29 ms |
+| 1193×671, simpler shapes | | 15 ms |
+
+Now it fills any window. It starts with up to 1920×1080, counts its frames, and draws a lighter picture after two slow seconds.
+Not measured yet: the frames per second of this version on a full screen that nothing else is using, and together with the camera.
 
 ## What went wrong
 
