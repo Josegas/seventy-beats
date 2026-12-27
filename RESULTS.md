@@ -100,16 +100,32 @@ The same day, 261 seconds, picture and sound on. The person sat still, did 10 to
 - Pushes on a clear pulse: 39 of 61 on time (64%), much less than in the fifth ride. This one had exercise, movement and a pulse that changed fast.
 - The new rule against jumps stopped the ride three times while the person was sitting. Once it was wrong: the pulse was only calming down after the squats, from 85 to 74. Now only jumps upwards stop the ride. Once it was probably right: the confidence had fallen to almost 0. The other time, for 5 seconds before the squats, nobody can say.
 
+### Seventh ride, leaving the chair again
+
+The same day, 329 seconds. The person left three more times. Together with the sixth ride, that makes five:
+
+| Time | Last push, counted from the camera's first warning |
+| --- | --- |
+| 1 | 2.4 s after |
+| 2 | 2.5 s after |
+| 3 | 2.6 s after |
+| 4 | 2.1 s after. The shoulders slipped out for a moment, so the ride had already stopped when the person really left, 4.9 s after that first warning |
+| 5 | 2.4 s before. The reading had become doubtful, probably because the person was already moving, and the rule against jumps stopped the ride. Without the rule, a replay stops 3.0 s after the warning |
+
+- **No push ever came more than 2.6 seconds after the first warning.** Only the first three times was the ride surely moving when the person left.
+- Pushes on a clear pulse: 96 of 134 on time (72%). First pulse after 42 s, over the goal of 30, because of the shoulders again.
+- Good light alone does not make every ride as good as the fifth. Sitting very still seems to matter as much.
+
 ### The four tests
 
-The first two goals are met, with a filmed pulse oximeter in place of the fingers on the neck. The only try with fingers was not valid. What counts as a pass:
+The first two goals are met with a filmed pulse oximeter in place of the fingers on the neck, because the only try with fingers was not valid. The squats raised the pulse enough, but the faster ride hardly showed. Leaving is met. What counts as a pass:
 
 | Test | How | Goal | Result |
 | --- | --- | --- | --- |
 | Neck | Two fingers on the neck, a click on every beat felt, for 60 s or more, picture and sound off | 8 of 10 clicks within 150 ms of a push | Met with an oximeter: 160 of 162 of its beats (99%) in the fifth ride |
 | Count | 30 s counting beats on the neck against the pushes, three times | 3 or fewer apart, all three times | Met with an oximeter: 0, 0 and 1 apart in the fifth ride |
-| Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | Up by 30 on the oximeter. If it shows: not answered yet |
-| Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | 2 of 2 so far, in 2.4 and 2.5 s. Three more to do |
+| Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | Up by 30 on the oximeter: met. It shows only a little: "a bit fast, then the same" |
+| Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | Met: 5 of 5, the last push 2.6 s after the first warning at most. In two of them the ride had stopped just before the person was gone |
 
 How to run them, with the camera on:
 
