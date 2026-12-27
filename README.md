@@ -1,9 +1,9 @@
 # Seventy Beats
 
-You ride inside an artery, behind a golden atom, and your own heartbeat pushes you forward.
+You ride once around the body, behind a golden atom, and your own heartbeat pushes you forward. A lap takes 70 heartbeats: heart, artery, capillary, vein, heart, lungs and home. At rest, about 70 beats move as much blood as a body holds.
 The pulse comes from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
-> Work in progress. The live ride works with a real webcam. The tests with a person have started: see [RESULTS.md](RESULTS.md).
+> Work in progress. The live ride works with a real webcam and was tested with a person: see [RESULTS.md](RESULTS.md).
 
 Illustration, not to scale. Not a medical device.
 

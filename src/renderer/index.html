@@ -13,7 +13,7 @@
 <main id="ask">
   <p id="result" role="status" hidden></p>
   <h1>Ride your own heartbeat</h1>
-  <p>You travel inside an artery. The camera finds your pulse, and every heartbeat pushes you forward.</p>
+  <p>In about 70 beats, a heart at rest moves as much blood as the whole body holds. Go around once, pushed by your own heartbeat: the camera finds your pulse.</p>
   <ul>
     <li><b>What it reads:</b> your pulse, from tiny color changes in your face.</li>
     <li><b>Your video stays here:</b> it is processed and shown only on this computer. This app does not save it or send it.</li>
@@ -38,6 +38,12 @@
   <!-- Fills while everything is fine. The first pulse needs that long in a row -->
   <progress id="steady" max="15" value="0" aria-label="Seconds in a good position"></progress>
 </figure>
+<section id="lap">
+  <h2 id="place"></h2>
+  <progress id="beats" max="70" value="0" aria-label="Heartbeats of this lap"></progress>
+  <p id="count"></p>
+  <p id="about"></p>
+</section>
 <section id="blind">
   <h2></h2>
   <p></p>
