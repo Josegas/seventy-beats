@@ -222,7 +222,7 @@ function updatePanel(now) {
       `confidence  ${show(live.rate?.confidence, 0)} of 100${live.rate?.stable ? ', stable' : ''}`,
       mode === 'replay' ? 'first pulse see the saved session' : `first pulse ${live.firstPulse === null ? `waiting, ${(e - live.started).toFixed(0)} s` : `after ${live.firstPulse.toFixed(1)} s`}`,
       `wave        ${show(live.delay, 2)} s late`,
-      `beat clock  ${ride.clock.next === null ? 'waiting' : ride.clock.locked ? 'on a clear pulse' : 'following the rate'}`,
+      `beat clock  ${ride.jumpedAt !== null ? 'stopped, the reading jumped' : ride.clock.next === null ? 'waiting' : ride.clock.locked ? 'on a clear pulse' : 'following the rate'}`,
       `pushes      ${score.onTime} of ${score.pushes} on time, typical ${show(score.medianMs, 0, ' ms')}`);
     if (mode === 'live') lines.push('test keys   B: neck test, Space: a beat you feel, M: mark');
     drawWave($('wave'), live.wave);

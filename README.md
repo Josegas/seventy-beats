@@ -47,6 +47,7 @@ A heart changes pace with every breath, so the newest beats count the most.
 When the late wave arrives, the app checks its own prediction and reports it after the ride.
 
 - It says `Every push is your heartbeat.` only with a clear pulse, and after at least 4 of its last 6 checked pushes landed. Until then it says `Following your pulse rate.`
+- If the pulse reading jumps more than 10 per minute away from its last 20 seconds, the pushes stop and the app says so. A camera can misread a pulse, and [it happened](RESULTS.md#what-went-wrong).
 - Without a pulse there are no pushes. If your face or the light goes away, the ride slows down, goes dark and tells you why.
 - `LIVE`, `REPLAY` and `SIMULATED` are never mixed, and the label is always on screen.
 

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { Ride, scoreWords } from '../src/renderer/ride.js';
+import { Ride, scoreWords, JUMPED } from '../src/renderer/ride.js';
 import { Replay } from '../src/renderer/replay.js';
 import { pretendPackets } from './pretend-heart.mjs';
 const { Recording } = createRequire(import.meta.url)('../src/sessions.js');
@@ -69,6 +69,36 @@ test('when SmartSpectra stops giving a pulse rate the pushes stop, even if the w
   assert.ok(r.pushes.some(t => t > 34 && t < 36));
   assert.deepEqual(r.pushes.filter(t => t > 41), []);
   assert.equal(r.says(50), 'Hold still. Finding your heart…');
+});
+
+test('when the reading jumps for no reason the pushes stop, and they come back with the usual pace', () => {
+  // As in two real rides: 71 per minute, then 92 with full confidence, while an oximeter stayed at 72
+  const r = play({ seconds: 100, rate: t => t > 40 && t < 65 ? 92 : 71 });
+  assert.ok(r.pushes.some(t => t > 39 && t < 41));
+  assert.deepEqual(r.pushes.filter(t => t > 48 && t < 66), []);
+  assert.equal(r.says(55), JUMPED);
+  assert.ok(r.pushes.filter(t => t > 78).length > 20, 'never came back');
+  assert.ok(r.says(99) !== JUMPED);
+});
+
+test('a new pace that lasts a minute is believed', () => {
+  const r = play({ seconds: 130, rate: t => t > 40 ? 92 : 71 });
+  assert.deepEqual(r.pushes.filter(t => t > 48 && t < 100), []);
+  assert.ok(r.pushes.filter(t => t > 112).length > 20, 'still stopped');
+});
+
+test('after squats the camera finds a faster heart and rides with it at once', () => {
+  const r = play({ seconds: 80, rate: t => t > 35 ? 98 : 72, checks: [[2, 0], [30, 12], [45, 0]], gone: t => t > 30 && t < 45 });
+  assert.ok(r.captions.every(c => c.words !== JUMPED));
+  assert.ok(r.pushes.filter(t => t > 55).length > 30);
+});
+
+test('a heart that calms down or drifts is not a jump', () => {
+  // From 81 to 92 in 17 seconds, as in a real ride, and the slow way down after exercise
+  for (const rate of [t => 81 + 11 * Math.min(1, Math.max(0, (t - 30) / 17)), t => 72 + 36 * Math.exp(-t / 45)]) {
+    const r = play({ seconds: 90, rate });
+    assert.ok(r.captions.every(c => c.words !== JUMPED));
+  }
 });
 
 test('someone who sits too close hears one thing: move back', () => {

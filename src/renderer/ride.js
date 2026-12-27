@@ -6,6 +6,14 @@ import { VALIDATION } from './words.js';
 
 const NO_FACE = 1;
 export const FINDING = 'Hold still. Finding your heart…';
+export const JUMPED = 'The pulse reading jumped, so I stopped. Hold still.';
+
+// SmartSpectra's reading sometimes jumps, from 71 to 90 per minute in a few seconds, while a pulse oximeter stays at 72.
+// Its confidence can stay at 100, so the app compares each reading with the ones before it.
+const JUMP = 10;     // beats per minute away from the usual pace that are not believed
+const RECENT = 20;   // seconds of trusted readings that make the usual pace
+const PATIENCE = 60; // a new pace that lasts this many seconds is believed after all
+const median = a => { const b = a.toSorted((x, y) => x - y), n = b.length; return (b[(n - 1) >> 1] + b[n >> 1]) / 2; };
 
 export class Ride {
   constructor({ lead = 0 } = {}) { this.lead = lead; this.clear(0); }
@@ -16,6 +24,19 @@ export class Ride {
     this.clock = new BeatClock({ lead: this.lead });
     this.first = null; this.last = -Infinity;
     this.sure = false; this.sureAt = now; this.doubtAt = null;
+    this.forget();
+  }
+
+  // After the signal is lost the pulse may really be another, for example after squats
+  forget() { this.usual = []; this.jumpedAt = null; }
+
+  // Is this reading a jump away from the usual pace?
+  judge({ t, v, confidence }) {
+    const far = this.usual.length >= 5 && Math.abs(v - median(this.usual.map(r => r.v))) > JUMP;
+    if (far && t - (this.jumpedAt ??= t) < PATIENCE) return;
+    if (far) this.usual = [];
+    this.jumpedAt = null;
+    if (confidence >= 75) this.usual = [...this.usual.filter(r => r.t > t - RECENT), { t, v }];
   }
 
   // now: seconds since 1970, the clock the SDK timestamps use
@@ -23,14 +44,20 @@ export class Ride {
     this.reading.take(message, now);
     if (message.type !== 'pulse' || this.reading.code === NO_FACE) return;
     if (Math.abs(this.reading.delay) > 10) return; // the SDK's clock is not this computer's clock: no guess is safe
-    for (const r of message.rate) this.clock.addRate({ t: r.t, bpm: r.v, confidence: r.confidence });
+    for (const r of message.rate) {
+      const before = this.jumpedAt;
+      this.judge(r);
+      if (before === null && this.jumpedAt !== null) this.clock.drop();
+      this.clock.addRate({ t: r.t, bpm: r.v, confidence: r.confidence });
+    }
     if (message.wave.length) this.clock.addWave(message.wave.map(p => ({ t: p.t, v: p.v })), now);
   }
 
   // Call every frame. True on the frame where the heart should push.
   tick(now) {
     const c = this.clock, r = this.reading;
-    if (now - r.waveAt > 3 || now - r.rateAt > 5 || (r.code === NO_FACE && now - r.codeAt > .5)) { if (c.next !== null) c.drop(); return false; }
+    if (now - r.waveAt > 3 || now - r.rateAt > 5 || (r.code === NO_FACE && now - r.codeAt > .5)) { if (c.next !== null) c.drop(); this.forget(); return false; }
+    if (this.jumpedAt !== null) return false; // better no push than one that is not a heartbeat
     // After a frozen window, skip the beats that were missed. Never play them in a burst.
     if (c.next !== null && now - c.next > .3) c.next += Math.ceil((now - c.next) / c.period) * c.period;
     // "Sure" takes 2 steady seconds to win and 1 to lose, so the text does not flicker
@@ -48,6 +75,7 @@ export class Ride {
   caption(now) {
     const r = this.reading, words = VALIDATION[r.trouble(now)]?.[1];
     if (words) return words;
+    if (this.jumpedAt !== null) return JUMPED;
     if (!this.riding(now)) return Math.min(now - this.last, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : FINDING;
     if (now - this.first < 3) return '';
     if (!this.sure) return 'Following your pulse rate.';

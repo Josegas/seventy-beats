@@ -72,14 +72,32 @@ The same day, 160 seconds, picture and sound off. A phone filmed the oximeter fo
 - First pulse after 44 s, again over the goal of 30, because of the shoulders.
 - The cause of the jumps is not known. It is one person, one room and one oximeter.
 
+### Fifth ride, with better light
+
+The same day, 139 seconds, picture and sound off. There was more light on the face, the phone that filmed the oximeter stood still, and the oximeter was another one. Its bar jumps with each heartbeat, so this time single beats could be checked.
+
+| Round | Oximeter | Pushes, last 10 s of the round | Apart | Oximeter beats and pushes, in the 30 s |
+| --- | --- | --- | --- | --- |
+| 1 | 83 per minute | 81 per minute | 2 | 43 and 43 |
+| 2 | 86 per minute | 86 per minute | 0 | 42 and 42 |
+| 3 | 84 per minute | 86 per minute | 2 | 43 and 42 |
+
+- **All three rounds met the goal of 6 or less, and the reading never jumped.** The confidence was 89 to 100.
+- **From second 28 to 136 the oximeter showed 153 heartbeats in a row, and the app gave one push for each: none missing, none extra.** The camera saw each of them within 44 ms, and every push landed within 137 ms.
+- Over the whole video, 160 of 162 oximeter beats had a push within 150 ms (99%). The best steady metronome, with its pace and start chosen afterwards, gets 130 (80%).
+- The pulse was not steady: it went from 81 up to 92, down to 80 and up to 86 per minute, and the app went with it.
+- The video and the app have different clocks, so one shift for the whole video was chosen to fit the camera's heartbeats best. This proves the rhythm, not a fixed delay between the heart and the push.
+- First pulse after 23 s, inside the goal of 30 again.
+- Light, phone and oximeter changed together, so this does not prove that light was the reason. It is still one person and one room.
+
 ### The four tests
 
-None passed yet. The neck test had one try that was not valid, and nobody has counted beats yet. What counts as a pass:
+The first two goals are met, with a filmed pulse oximeter in place of the fingers on the neck. The only try with fingers was not valid. What counts as a pass:
 
 | Test | How | Goal | Result |
 | --- | --- | --- | --- |
-| Neck | Two fingers on the neck, a click on every beat felt, for 60 s or more, picture and sound off | 8 of 10 clicks within 150 ms of a push | |
-| Count | 30 s counting beats on the neck against the pushes, three times | 3 or fewer apart, all three times | |
+| Neck | Two fingers on the neck, a click on every beat felt, for 60 s or more, picture and sound off | 8 of 10 clicks within 150 ms of a push | Met with an oximeter: 160 of 162 of its beats (99%) in the fifth ride |
+| Count | 30 s counting beats on the neck against the pushes, three times | 3 or fewer apart, all three times | Met with an oximeter: 0, 0 and 1 apart in the fifth ride |
 | Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | |
 | Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | |
 
@@ -144,7 +162,10 @@ SmartSpectra needs 12 to 16 seconds without a warning before the first pulse, bo
   Now it says to move back, keeps each message for at least 2 seconds, and a bar counts the good seconds in a row.
 - In the first ride, the pulse stopped for 17 seconds. For 8 seconds the shoulders kept leaving the picture, often for only 0.04 s, and SmartSpectra started over each time. The app had treated slips that short as harmless. Now it tells the person at once.
 - The app counted the pushes made just after the signal was lost as misses, 4 in the first ride and 5 in the second. There was no heartbeat to compare them with, so now they are not scored.
-- In the third and fourth rides the reading jumped from about 71 to 90 per minute while an oximeter stayed near 72. The app followed it, and could still say "Every push is your heartbeat". **Not fixed yet.**
+- In the third and fourth rides the reading jumped from about 71 to 90 per minute while an oximeter stayed near 72. The app followed it, and could still say "Every push is your heartbeat".
+  Now it compares each reading with the last 20 seconds. More than 10 per minute away, the pushes stop and it says why. They come back with the usual pace, or when the new pace has lasted a minute.
+  Playing the saved rides again, the pushes during the jumps went from 146 to 22, and the good parts kept all of theirs. The rule was made with the third and fourth rides. The fifth, which it had never seen, gave no false alarm. No live ride has needed it yet.
+  The price: a real change that fast, without losing the camera, also stops the ride for up to a minute.
 - After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
 
 Found while reviewing the code, before that first try, and fixed:
