@@ -94,8 +94,8 @@ test('after squats the camera finds a faster heart and rides with it at once', (
 });
 
 test('a heart that calms down or drifts is not a jump', () => {
-  // From 81 to 92 in 17 seconds, as in a real ride, and the slow way down after exercise
-  for (const rate of [t => 81 + 11 * Math.min(1, Math.max(0, (t - 30) / 17)), t => 72 + 36 * Math.exp(-t / 45)]) {
+  // All seen in real rides: from 81 to 92 in 17 seconds, and the way down after squats, slow or fast
+  for (const rate of [t => 81 + 11 * Math.min(1, Math.max(0, (t - 30) / 17)), t => 72 + 36 * Math.exp(-t / 45), t => t < 35 ? 98 : 74 + 24 * Math.exp((35 - t) / 6)]) {
     const r = play({ seconds: 90, rate });
     assert.ok(r.captions.every(c => c.words !== JUMPED));
   }

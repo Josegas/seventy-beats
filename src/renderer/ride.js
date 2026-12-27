@@ -10,7 +10,8 @@ export const JUMPED = 'The pulse reading jumped, so I stopped. Hold still.';
 
 // SmartSpectra's reading sometimes jumps, from 71 to 90 per minute in a few seconds, while a pulse oximeter stays at 72.
 // Its confidence can stay at 100, so the app compares each reading with the ones before it.
-const JUMP = 10;     // beats per minute away from the usual pace that are not believed
+// Only upwards: the jumps went up, and a heart that rests after exercise really does fall this fast.
+const JUMP = 10;     // beats per minute above the usual pace that are not believed
 const RECENT = 20;   // seconds of trusted readings that make the usual pace
 const PATIENCE = 60; // a new pace that lasts this many seconds is believed after all
 const median = a => { const b = a.toSorted((x, y) => x - y), n = b.length; return (b[(n - 1) >> 1] + b[n >> 1]) / 2; };
@@ -30,9 +31,9 @@ export class Ride {
   // After the signal is lost the pulse may really be another, for example after squats
   forget() { this.usual = []; this.jumpedAt = null; }
 
-  // Is this reading a jump away from the usual pace?
+  // Is this reading a jump above the usual pace?
   judge({ t, v, confidence }) {
-    const far = this.usual.length >= 5 && Math.abs(v - median(this.usual.map(r => r.v))) > JUMP;
+    const far = this.usual.length >= 5 && v - median(this.usual.map(r => r.v)) > JUMP;
     if (far && t - (this.jumpedAt ??= t) < PATIENCE) return;
     if (far) this.usual = [];
     this.jumpedAt = null;

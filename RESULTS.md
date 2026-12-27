@@ -90,6 +90,16 @@ The same day, 139 seconds, picture and sound off. There was more light on the fa
 - First pulse after 23 s, inside the goal of 30 again.
 - Light, phone and oximeter changed together, so this does not prove that light was the reason. It is still one person and one room.
 
+### Sixth ride, squats and leaving the chair
+
+The same day, 261 seconds, picture and sound on. The person sat still, did 10 to 15 squats, sat down again, and then left the chair several times.
+
+- **The oximeter went from 85 before the squats to about 115 right after, 30 more. The goal was 15.** The camera saw the same: about 80 before, and 117 to 121 in its first readings after.
+- The pushes started again 59 seconds after the person got up, because SmartSpectra needs about 12 seconds of sitting still. The first pushes went at about 120 per minute for 3 seconds, and then at about 79, the same as before the squats. So the faster ride was very short.
+- **The ride was moving two of the times the person left. The last push came 2.4 and 2.5 seconds after the camera's first warning**, under the goal of 5. The other times the ride had not started again yet, so they do not count. The test asks for five.
+- Pushes on a clear pulse: 39 of 61 on time (64%), much less than in the fifth ride. This one had exercise, movement and a pulse that changed fast.
+- The new rule against jumps stopped the ride three times while the person was sitting. Once it was wrong: the pulse was only calming down after the squats, from 85 to 74. Now only jumps upwards stop the ride. Once it was probably right: the confidence had fallen to almost 0. The other time, for 5 seconds before the squats, nobody can say.
+
 ### The four tests
 
 The first two goals are met, with a filmed pulse oximeter in place of the fingers on the neck. The only try with fingers was not valid. What counts as a pass:
@@ -98,8 +108,8 @@ The first two goals are met, with a filmed pulse oximeter in place of the finger
 | --- | --- | --- | --- |
 | Neck | Two fingers on the neck, a click on every beat felt, for 60 s or more, picture and sound off | 8 of 10 clicks within 150 ms of a push | Met with an oximeter: 160 of 162 of its beats (99%) in the fifth ride |
 | Count | 30 s counting beats on the neck against the pushes, three times | 3 or fewer apart, all three times | Met with an oximeter: 0, 0 and 1 apart in the fifth ride |
-| Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | |
-| Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | |
+| Squats | Pulse at rest, 10 to 15 squats, sit down again | Pulse up by 15 or more, and it shows | Up by 30 on the oximeter. If it shows: not answered yet |
+| Leaving | Stand up from the chair five times | The ride stops in under 5 s, all five times | 2 of 2 so far, in 2.4 and 2.5 s. Three more to do |
 
 How to run them, with the camera on:
 
@@ -163,8 +173,8 @@ SmartSpectra needs 12 to 16 seconds without a warning before the first pulse, bo
 - In the first ride, the pulse stopped for 17 seconds. For 8 seconds the shoulders kept leaving the picture, often for only 0.04 s, and SmartSpectra started over each time. The app had treated slips that short as harmless. Now it tells the person at once.
 - The app counted the pushes made just after the signal was lost as misses, 4 in the first ride and 5 in the second. There was no heartbeat to compare them with, so now they are not scored.
 - In the third and fourth rides the reading jumped from about 71 to 90 per minute while an oximeter stayed near 72. The app followed it, and could still say "Every push is your heartbeat".
-  Now it compares each reading with the last 20 seconds. More than 10 per minute away, the pushes stop and it says why. They come back with the usual pace, or when the new pace has lasted a minute.
-  Playing the saved rides again, the pushes during the jumps went from 146 to 22, and the good parts kept all of theirs. The rule was made with the third and fourth rides. The fifth, which it had never seen, gave no false alarm. No live ride has needed it yet.
+  Now it compares each reading with the last 20 seconds. More than 10 per minute above them, the pushes stop and it says why. They come back with the usual pace, or when the new pace has lasted a minute.
+  Playing the saved rides again, the pushes during the jumps went from 146 to 22, and the good parts kept all of theirs. The rule was made with the third and fourth rides. The fifth, which it had never seen, gave no false alarm. The sixth gave one, because at first the rule also stopped a pulse that fell.
   The price: a real change that fast, without losing the camera, also stops the ride for up to a minute.
 - After the second try the webcam's backlight setting was off. The SDK probably did it, and the app only gave exposure and white balance back. Now it gives back every setting that changed.
 
