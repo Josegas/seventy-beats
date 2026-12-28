@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Lungs, REVEAL, breatheWords, waitWords, toldWords, breathsWords } from '../src/renderer/lungs.js';
 import { AT_REST } from './at-rest.mjs';
-import { BREATH, Chest, breathingIn, follows, guideAt, paceAt, paceLine } from '../src/renderer/breath.js';
+import { BREATH, Chest, WIDE, breathingIn, follows, guideAt, paceAt, paceLine, softPace } from '../src/renderer/breath.js';
 import { Ride } from '../src/renderer/ride.js';
 
 function random(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -201,4 +201,14 @@ test('which way the chest goes: up with a breath in, unless it clearly fits the 
   assert.equal(new Chest().match(NOW, NOW + 30).like, 0);
   assert.ok(Number.isNaN(new Chest().level(NOW)));
   assert.equal(trace(t => t, NOW + 5).match(NOW, NOW + 30).like, 0); // it stopped long ago
+});
+
+test('the reader of the web page places its beats less exactly, so there the pace is softened more', () => {
+  let seed = 7; const luck = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - .5; };
+  const range = (line, from = 10, to = 90) => { const v = []; for (let t = from; t < to; t += .25) v.push(softPace(line, t)); return [Math.min(...v), Math.max(...v)]; };
+  const steady = Array.from({ length: 130 }, (_, i) => i * .8 + .12 * luck()), size = ([low, high]) => high - low;
+  assert.ok(size(range(paceLine(steady, WIDE))) < .65 * size(range(paceLine(steady))), 'a steady heart looks steadier');
+  const breathing = []; for (let t = 0, phase = 0, n = 0; t < 100; t += .002) { phase += (80 + 12 * Math.sin(2 * Math.PI * t / BREATH)) / 60 * .002; if (Math.floor(phase) > n) { n = Math.floor(phase); breathing.push(t); } }
+  const [low, high] = range(paceLine(breathing, WIDE));
+  assert.ok(low < 72 && high > 88, `a true wave from 68 to 92 stays: ${low.toFixed(0)} to ${high.toFixed(0)}`);
 });

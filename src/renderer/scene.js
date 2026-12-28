@@ -113,13 +113,22 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
    for(int i=1;i<36;i++){float r=15.*sqrt((float(i)-.5)/35.),a=float(i)*2.39996+turn;vec4 k=texture2D(tS,v+vec2(cos(a),sin(a))*r*unit*px);float c=abs(k.a);bool front=k.a<o.a-.5;if(!front)c=min(c,c0*2.);float m=smoothstep(r-1.6,r+1.6,c);s+=mix(s/n,k.rgb,m);n+=1.;if(front)over+=m;}gl_FragColor=vec4(s/n,over/35.);}`);
   const smooth=pass({tS:{value:rough.texture},px},`varying vec2 v;uniform sampler2D tS;uniform vec2 px;void main(){vec4 s=vec4(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=texture2D(tS,v+vec2(x,y)*2.*px);gl_FragColor=s/9.;}`);
   const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.42,.7,.80);
-  // last: blur or sharp, bloom, lens edges, film colors, vignette, grain and the golden arrival
-  const fin=pass({tC,tB:{value:soft.texture},tG:{value:bloom.renderTargetsHorizontal[0].texture},t:{value:0},k:{value:0},f:{value:1},home:{value:0},toneMappingExposure:{value:1.35}},`
+  // Every beat doubles the light of this picture, and that light moves the colors of a face much more than its blood does.
+  // So while the web page reads a face, the picture is dimmed as much as it brightens, like an eye that adapts: the beat still
+  // travels through it, but the light that the whole screen gives stays almost the same.
+  const total=new THREE.WebGLRenderTarget(32,16,{type:THREE.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}), dot=()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); let usual=dot(), next=dot(), steadyAt=null;
+  const add=pass({tB:{value:soft.texture},tG:{value:bloom.renderTargetsHorizontal[0].texture},toneMappingExposure:{value:1.35}},`
   #define saturate(a) clamp(a,0.,1.)
   #include <tonemapping_pars_fragment>
-  varying vec2 v;uniform sampler2D tC,tB,tG;uniform float t,k,f,home;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  varying vec2 v;uniform sampler2D tB,tG;void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 u=v+(vec2(x,y)-1.5)/vec2(128.,64.),c=u-.5;vec3 q=ACESFilmicToneMapping(texture2D(tB,u).rgb+.5*texture2D(tG,u).rgb);s+=dot(q,vec3(1.))*pow(1.-1.05*smoothstep(.10,.62,dot(c,c)),2.2);}gl_FragColor=vec4(vec3(s/16.),1.);}`);
+  const adapt=pass({tL:{value:total.texture},tU:{value:null},rate:{value:1}},`varying vec2 v;uniform sampler2D tL,tU;uniform float rate;void main(){gl_FragColor=vec4(vec3(mix(texture2D(tU,vec2(.5)).r,textureLod(tL,vec2(.5),5.).r,rate)),1.);}`);
+  // last: blur or sharp, bloom, lens edges, film colors, vignette, grain and the golden arrival
+  const fin=pass({tC,tB:{value:soft.texture},tG:{value:bloom.renderTargetsHorizontal[0].texture},t:{value:0},k:{value:0},f:{value:1},home:{value:0},even:{value:0},tL:{value:total.texture},tU:{value:null},toneMappingExposure:{value:1.35}},`
+  #define saturate(a) clamp(a,0.,1.)
+  #include <tonemapping_pars_fragment>
+  varying vec2 v;uniform sampler2D tC,tB,tG,tL,tU;uniform float t,k,f,home,even;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   vec3 at(vec2 u,vec3 glow){vec4 a=texture2D(tC,u),b=texture2D(tB,u);return mix(a.rgb+glow,b.rgb,max(smoothstep(.5,2.2,abs(a.a)),min(1.,b.a*5.)));}
-  void main(){vec2 c=v-.5;float r=dot(c,c);vec2 o=c*r*(.010+.02*k);vec3 g=texture2D(tG,v).rgb,q=vec3(at(v+o,g).r,at(v,g).g,at(v-o,g).b);q=sRGBTransferOETF(vec4(ACESFilmicToneMapping(q),1.)).rgb;q*=1.-1.05*smoothstep(.10,.62,r);q+=(h(v*vec2(1920.,1080.)+t)-.5)*.028;q=mix(q,vec3(1.,.80,.42)*(1.15-.9*r),home);gl_FragColor=vec4(q*f,1.);}`);
+  void main(){vec2 c=v-.5;float r=dot(c,c);vec2 o=c*r*(.010+.02*k);vec3 g=texture2D(tG,v).rgb,q=vec3(at(v+o,g).r,at(v,g).g,at(v-o,g).b);q=ACESFilmicToneMapping(q);if(even>0.)q*=clamp(pow((texture2D(tU,vec2(.5)).r+.003)/(textureLod(tL,vec2(.5),5.).r+.003),even),.3,3.);q=sRGBTransferOETF(vec4(q,1.)).rgb;q*=1.-1.05*smoothstep(.10,.62,r);q+=(h(v*vec2(1920.,1080.)+t)-.5)*.028;q=mix(q,vec3(1.,.80,.42)*(1.15-.9*r),home);gl_FragColor=vec4(q*f,1.);}`);
   // Fills any window, with as many pixels as the quality allows and never more than the screen has
   const fit=(w,h,{pixels,light=false}=QUALITY[0])=>{ const k=Math.min(1,Math.sqrt(pixels/(w*h))); w=Math.max(2,Math.round(w*k)); h=Math.max(2,Math.round(h*k)); wall.geometry=walls[+light]; cells.geometry=shapes[+light]; if(rt.samples!==(light?2:4)){rt.samples=light?2:4;rt.dispose();}
     r.setSize(w,h,false); rt.setSize(w,h); for(const half of [small,rough,soft])half.setSize(w>>1,h>>1); bloom.setSize(w,h); px.value.set(1/w,1/h); unit.value=h/720; cam.aspect=w/h; };
@@ -136,7 +145,9 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   return {r,U,fin,halo,core,cam,fit,spots,draw(o){ const {camS,flow,time,pulses,amps,base=.5,ahead=17,k=0,start=30,lift=0,air=0}=o; U.uLift.value=lift; U.uAir.value=air; bloom.strength=.42+.24*lift; const room=s=>{const l=lookAt((s-start)/STEP); return Math.min(1,l.width*(1+air*l.lungs));}, rc=room(camS), ra=room(camS+ahead); U.uStart.value=start; U.uCam.value=camS;U.uTime.value=time;U.uFlow.value=flow;U.uBase.value=base;U.uPulse.value.set(...pulses,0);U.uAmp.value.set(...amps,0);
     const p=pathJS(camS),q=pathJS(camS+34),at=pathJS(camS+ahead); const calm=1-(o.still??0); at.x+=1.5*Math.sin(time*.7)*calm*ra;at.y+=((1.0*Math.sin(time*.9+1)-1.2)*calm+.9*(1-calm))*ra; // the lights hang still while their lines are read
     cam.position.copy(p).add(new THREE.Vector3(.8*Math.sin(time*.31),1.6+.5*Math.sin(time*.23),0).multiplyScalar(rc)); cam.up.set(Math.sin(.06*Math.sin(time*.17)),1,0); cam.lookAt(q); cam.fov=Math.atan(Math.tan(Math.PI*33/180)*Math.min(1.9,Math.max(1,1.6/cam.aspect)))*360/Math.PI+5*k+9*lift; // taller windows see more, up and down
-     cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); core.scale.setScalar(3.1); core.material.opacity=1; two(o.two,at,ra); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft); step(fin,null); }};
+     cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); core.scale.setScalar(3.1); core.material.opacity=1; two(o.two,at,ra); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft);
+    fin.uniforms.even.value=o.even??0; if(o.even){ adapt.uniforms.tU.value=usual.texture; adapt.uniforms.rate.value=steadyAt===null?1:1-Math.exp(-Math.min(.1,Math.max(0,time-steadyAt))/3); steadyAt=time; step(add,total); step(adapt,next); [usual,next]=[next,usual]; fin.uniforms.tU.value=usual.texture; } else steadyAt=null;
+    step(fin,null); }};
 }
 
 // ---------- what one heartbeat does: push, light, lens kick

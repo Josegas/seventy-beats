@@ -8,6 +8,8 @@ const NO_FACE = 1;
 export const FINDING = 'Hold still. Finding your heart…';
 export const DIM = 'The light is weak. With a lamp in front of you I read you better.';
 export const UNSURE = 'Too dark to be sure of your pulse. Bring a lamp closer.';
+export const MORE = 'No pulse yet. Put more light on your face.', STILL = 'No pulse yet. Your light is fine: rest your head and keep still.';
+const ENOUGH = 80; // brightness of the face. Above this, more light is not the answer
 export const JUMPED = 'The pulse reading jumped, so I stopped. Hold still.';
 
 // The camera's wave peaks about 0.25 s after the moment you feel in your neck: a pulse takes about 0.2 s from its first
@@ -93,7 +95,7 @@ export class Ride {
     if (words) return words;
     if (this.jumpedAt !== null) return JUMPED;
     if (r.unsure) return r.lately.length > 2 ? UNSURE : DIM; // the first two readings say little
-    if (!this.riding(now)) return r.weak && r.steady(now) > 3 ? DIM : Math.min(now - this.last, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : FINDING;
+    if (!this.riding(now)) return r.weak && r.steady(now) > 3 ? DIM : Math.min(now - this.last, r.steady(now)) > 25 ? r.light > ENOUGH ? STILL : MORE : FINDING;
     if (now - this.first < 3) return '';
     if (!this.sure) return 'Following your pulse rate.';
     return now - Math.max(this.sureAt, this.first + 3) < 8 ? 'Every push is your heartbeat.' : '';

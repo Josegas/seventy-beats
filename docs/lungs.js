@@ -21,7 +21,8 @@ const whole = beats => { const i = beats.findLastIndex((t, k) => k && t - beats[
 const clearWave = ({ like, low, high, measured, own }) => high - low >= 5 && like >= (measured < 1.8 * BREATH ? .9 : measured < 2.8 * BREATH ? .8 : .7) + (own ? 0 : .05);
 
 export class Lungs {
-  constructor() { this.clear(); }
+  // weights: how much the pace is softened, see paceLine()
+  constructor() { this.weights = undefined; this.clear(); }
   clear() { this.phase = 'off'; this.rounds = []; this.lost = false; this.beats = []; this.line = []; }
 
   // off, waiting: for a clear pulse, breathing, and reveal
@@ -73,7 +74,7 @@ export class Lungs {
   }
   // The pace of the heart as a line, and how big its waves are
   follow(beats, end, dt) {
-    this.beats = beats; this.line = paceLine(beats);
+    this.beats = beats; this.line = paceLine(beats, this.weights);
     const seen = [], from = Math.max(this.line[0]?.t ?? end, end - BACK);
     for (let k = 0; from + k / 2 <= end - .4; k++) seen.push(paceAt(this.line, from + k / 2));
     if (seen.length < 6) return;

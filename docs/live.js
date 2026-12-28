@@ -8,12 +8,12 @@ export class LiveReading {
   constructor() { this.clear(0); }
   clear(now) {
     this.started = now; this.fps = null; this.code = null; this.codeAt = now; this.codes = []; this.said = OK; this.saidAt = now; this.rate = null; this.rates = []; this.rateAt = -Infinity;
-    this.light = null; this.toldDark = null; this.lately = []; this.believed = false;
+    this.light = null; this.detail = null; this.toldDark = null; this.lately = []; this.believed = false;
     this.wave = []; this.waveAt = -Infinity; this.delay = null; this.firstPulse = null; this.clockGap = null;
   }
   // now: seconds since 1970 on this window's clock, the same clock as the SDK timestamps
   take(message, now) {
-    if (message.type === 'camera') { this.fps = message.fps ?? this.fps; this.light = message.light ?? this.light; }
+    if (message.type === 'camera') { this.fps = message.fps ?? this.fps; this.light = message.light ?? this.light; this.detail = message.detail ?? null; }
     if (message.type === 'validation' && message.code !== this.code) {
       this.code = message.code; this.codeAt = now;
       this.codes.push({ t: now, code: message.code });

@@ -60,3 +60,12 @@ test('the level goes from 0 between beats to 1 on a beat, and is 0 when nothing 
   assert.ok(Math.max(...levels) > .98 && Math.min(...levels) < .02);
   assert.equal(blood.level(START + 60), 0);
 });
+
+test('when the page knows where the face is, the light stays on it', () => {
+  // A wooden wall beside the face that seems to follow the pulse: the noise of a compressed picture can do that
+  const wood = (x, y, t) => y > 24 && y < 32 && (x < 28 || x > 52) ? -.002 * pulse(t - .07) : 0, face = { x: .5, y: .38, size: .5 };
+  const free = watch({ extra: wood }).learn(), kept = watch({ extra: wood }).learn(face), side = map => map.glow[28 * COLUMNS + 57];
+  assert.ok(side(free) > .2, `the wall did not light up: ${side(free)}`);
+  assert.equal(side(kept), 0);
+  assert.ok(kept.glow[22 * COLUMNS + 40] > .5);
+});

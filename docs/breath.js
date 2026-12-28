@@ -21,14 +21,22 @@ export function likeness(a, b) { // correlation, from -1 to 1
 // The pace of a heart, from its beats: [{t, v}], v in beats per minute, each at the middle of a gap and softened with the
 // gaps next to it. Each gap is compared with the ones around it, because one deep breath can take a heart from 70 to 100.
 // A gap as long as two is a beat that the camera missed: it counts as two. Any other gap that does not fit is left out.
-export function paceLine(beats) {
+// weights: how much each gap and the ones next to it count. The small reader of the web page places each beat less exactly than
+// SmartSpectra: against a finger sensor its waves looked twice as big, and over seven gaps they look right (RESULTS.md).
+export const NEAR = [1, 2, 1], WIDE = [1, 2, 3, 4, 3, 2, 1];
+export function paceLine(beats, weights = NEAR) {
   const gaps = beats.slice(1).map((b, i) => ({ t: (b + beats[i]) / 2, d: b - beats[i] }));
   const good = gaps.flatMap((g, i) => {
     const near = median([...gaps.slice(Math.max(0, i - 2), i), ...gaps.slice(i + 1, i + 3)].map(x => x.d)), r = g.d / (near || g.d);
     if (r > .62 && r < 1.45) return [g];
     return r > 1.6 && r < 2.4 ? [-1, 1].map(k => ({ t: g.t + k * g.d / 4, d: g.d / 2 })) : [];
   });
-  return good.map((g, i) => ({ t: g.t, v: 240 / ((good[i - 1] ?? g).d + 2 * g.d + (good[i + 1] ?? g).d) }));
+  if (weights === NEAR) return good.map((g, i) => ({ t: g.t, v: 240 / ((good[i - 1] ?? g).d + 2 * g.d + (good[i + 1] ?? g).d) }));
+  return good.map((g, i) => {
+    let long = 0, all = 0; // at both ends some of the gaps are missing, and the others count for them
+    weights.forEach((w, k) => { const near = good[i + k - (weights.length >> 1)]; if (near) { long += w * near.d; all += w; } });
+    return { t: g.t, v: 60 * all / long };
+  });
 }
 // The pace at one moment. After the newest gap the line goes on with its trend for up to 3 seconds: the camera is late.
 export function paceAt(line, t) {

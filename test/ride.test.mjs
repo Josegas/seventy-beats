@@ -70,7 +70,19 @@ test('no pulse, no push', () => {
   const r = play({ gone: () => true });
   assert.deepEqual(r.pushes, []);
   assert.equal(r.says(20), 'Hold still. Finding your heart…');
-  assert.equal(r.says(59), 'No pulse yet. Put more light on your face.');
+  assert.equal(r.says(59), 'No pulse yet. Your light is fine: rest your head and keep still.');
+});
+
+test('it asks for more light only when the face is not bright already', () => {
+  // On the web page this line sent a person to put a lamp next to a face that was bright enough, and the picture burned
+  for (const [light, more] of [[40, true], [130, false]]) {
+    const ride = new Ride();
+    ride.clear(EPOCH);
+    ride.take({ type: 'validation', code: 0 }, EPOCH);
+    ride.take({ type: 'camera', fps: 30, light }, EPOCH);
+    for (let t = 0; t < 30; t += .5) ride.caption(EPOCH + t);
+    assert.equal(/more light/.test(ride.caption(EPOCH + 30)), more, `${light}: ${ride.caption(EPOCH + 30)}`);
+  }
 });
 
 test('when the face goes away the pushes stop at once and the reason shows', () => {

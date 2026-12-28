@@ -46,6 +46,39 @@ So the app now places the picture by itself (`src/framing.js`). It was tried wit
 - **The pushes.** The whole app with one of the refused people: 32 of 35 pushes within 150 ms of a heartbeat the camera saw.
 - **It crashed first.** SmartSpectra compares each frame with the one before, and closes the whole app when their size changes. The first version changed it. Now the size is always the same, and a test watches it.
 
+### The web page, without SmartSpectra
+
+SmartSpectra needs the app and a key, so few people would ever try their own heart. The web page now has a small reader of its own (`src/renderer/reader.js`). It finds your face, and reads only the color of its skin, in the browser.
+It was measured with the videos of the same 18 people. Its numbers were chosen with the first 77 to 85 seconds of each video. The part after second 90 was only used to check them, more than once.
+
+| 18 people | SmartSpectra, first part | The page, first part | The page, second part |
+| --- | --- | --- | --- |
+| Pushes and finger heartbeats one apart or less | 16 | 9 | 9 |
+| With a clear pulse at some moment | 17 | 14 | 13 |
+| Pushes on a clear pulse, on time | 973 of 1,209 (80%) | 730 of 802 (91%) | 552 of 609 (91%) |
+| A metronome that already knows each pace | 844 of 1,209 (70%) | 542 of 802 (68%) | 490 of 609 (80%) |
+| Pushes on time with 7.5 pictures per second, as in weak light | not tried | 588 of 680 (86%) | 514 of 583 (88%) |
+
+- **SmartSpectra is the better reader.** It follows almost everybody from start to end, and it sees the breath. The page is right when it is sure, but it is sure less often: that is why its 91% and the 80% cannot be compared.
+- **A face without a pulse.** The first version pushed in 34 of 50 pretend faces without a heartbeat. Now two halves of the face, read apart, must show the same beat, and its colors must change like blood does: green more than red. After that: no pushes in 60 pretend faces. A photo in front of a real camera was not tried.
+- **The files blink.** These videos keep one whole picture of every 12, which blinks 2.5 times per second. A live camera does not do that, so it was taken away before reading.
+- To repeat it: `node scripts/read-page.mjs folder`, with the videos in that folder. Add `--slow` for the weak light.
+
+#### Three tries with a real webcam, at night
+
+The 18 videos did not show any of this. A real room did:
+
+1. **No pulse.** The page said "Put more light on your face" without measuring the light. A lamp went next to the face, and half of it burned white, where no color is left to read. The wall also had the color of skin, and it hid the pulse. Now the page finds the face with [pico](https://github.com/nenadmarkus/pico), reads nothing outside it, measures its light, says when there is too much, and lowers the camera's exposure where the browser allows it.
+2. **No pulse again.** In weak light this webcam gives 7.5 pictures per second, and the reader asked for 12. Now it reads from 6.
+3. **It worked, with cuts.** First pulse after 10 seconds, and the pace on screen was the one on a pulse oximeter. But the ride kept stopping, and in the lungs the numbers went higher than on the oximeter.
+
+**The cuts were the ride's own light.** With each push the picture almost doubled its light, and all that red fell on the face: its red changed by about 1.5%, ten times more than its blood changes it. The reader took it for movement and went silent, in 46 of 152 readings. All of them came while the picture flashed, and none in the lungs, where the light is steady.
+
+- Now, while the page reads you, the picture is dimmed as much as it brightens. The beat still travels through it, but the light of the whole screen moves by 10% to 19% of its average, and no longer by 120%.
+- **It must never follow its own light.** In a closed circle, a pretend face is lit by each push. With the old light, about half of the pushes did not come. With the new one, 32 of 32 did. When the pretend heart stops, the pushes end within 10 seconds, the time that the reader remembers, in 42 of 42 tries, also with the old light. A looser rule was tried first, and it went on for 44 seconds with a stopped heart. It was thrown away.
+
+**The high numbers in the lungs were partly an error.** An oximeter shows an average of several seconds, so it always moves less than single beats. But against the finger sensor, the page's pace also moved 9 to 12 per minute where the finger moved 4 to 5. Now it is softened over seven beats: 5 to 6 per minute, and its highest point is 0 to 0.4 above the finger's. A true wave from 68 to 92 still shows as 71 to 90. The app with SmartSpectra did not need it.
+
 ### Pushing earlier
 
 Each push used to aim at the peak of the camera's wave. That peak comes late: from the first rise of a pulse to its top there are about 0.2 s, and in these 18 people the finger's first rise came 0.23 s before it (from 0.20 to 0.33). A neck feels it earlier than a finger. So now each push goes out 0.25 s sooner.
@@ -85,7 +118,7 @@ In 11 of these people, the green of the face changed by 0.11% to 0.31% around it
 - It depends on how steady the heart is. In the calmest 40 seconds, 41 of 45 pushes were on time (91%). Between seconds 84 and 110, 14 of 32.
 - The wave arrives late, so each push is a guess about two beats ahead. Six simple formulas that knew every beat of this ride, with the same delay, got 50% to 60% of them. The app got 65%.
 - **Does the app read its own light?** The scene glows red with every push, and in a dark room that could reach the face.
-  In this ride it did not happen. The pulse already had that pace before the first push, and in the calm part each push copies the pace the heart had two beats before (correlation 0.71), while the heart does not copy the pushes (0.16 or less). It is only one ride, so it will be checked again.
+  In this ride it did not happen. The pulse already had that pace before the first push, and in the calm part each push copies the pace the heart had two beats before (correlation 0.71), while the heart does not copy the pushes (0.16 or less). It is only one ride. On the web page, with another reader, that light did get in the way: [see above](#three-tries-with-a-real-webcam-at-night).
 
 ### Second ride, and a first try at the neck test
 

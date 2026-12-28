@@ -1,7 +1,10 @@
 // Your blood, seen by the camera. With each heartbeat more blood reaches the skin and it takes in a little more green
 // light: about 0.3%, far too little for an eye. SmartSpectra's pulse wave says when to look, so the app can measure how
 // much each part of the picture changes with it. Only skin does, so a face appears by itself. Nothing here looks for faces.
+// The web page does know where the face is, and there the light stays on it.
 // The idea of making this visible comes from Eulerian Video Magnification (Wu et al., MIT, 2012).
+import { fromFace } from './reader.js';
+
 export const COLUMNS = 80, ROWS = 60;
 const CELLS = COLUMNS * ROWS;
 const KEEP = 14;     // seconds of pictures kept, only in memory
@@ -67,9 +70,13 @@ export class Blood {
   }
 
   // Measures every part of the picture against the wave. Returns the map, or null when no skin stands out.
-  learn() {
+  // face: { x, y, size }, only when a face finder knows it
+  learn(face = null) {
+    const edge = face && Float32Array.from({ length: CELLS }, (_, i) => Math.min(1, Math.max(0, (1.25 - fromFace(face, (i % COLUMNS + .5) / COLUMNS, (Math.floor(i / COLUMNS) + .5) / ROWS)) / .25)));
+    const places = face ? Array.from(edge.keys()).filter(i => edge[i] === 1) : PLACES;
+    if (!places.length) return null;
     const used = this.frames.filter(f => this.at(f.t - LATE[0]) !== null && this.at(f.t - LATE.at(-1)) !== null), n = used.length;
-    if (n < 120 || used.at(-1).t - used[0].t < 8) return null;
+    if (n < 55 || used.at(-1).t - used[0].t < 8) return null;
     const half = Math.round(.5 * (n - 1) / (used.at(-1).t - used[0].t));
     const lines = Array.from({ length: CELLS }, (_, i) => steady(used.map(f => f.cells[i]), half)), noise = lines.map(spread);
     // One delay for the whole picture: the one where the skin answers best
@@ -77,8 +84,9 @@ export class Blood {
       const wave = steady(used.map(f => this.at(f.t - late)), half), height = spread(wave);
       const change = lines.map(line => { let sum = 0; for (let k = 0; k < n; k++) sum += line[k] * wave[k]; return -sum / n / height; }); // less green when more blood arrives
       const soft = soften(change.map((c, i) => c / (noise[i] / Math.sqrt(n / 2.2)))); // compared with what chance would give
-      const top = PLACES.reduce((best, i) => soft[i] > soft[best] ? i : best);
-      return { late, change, soft, top };
+      if (face) for (let i = 0; i < CELLS; i++) soft[i] *= edge[i];
+      const top = places.reduce((best, i) => soft[i] > soft[best] ? i : best, places[0]);
+      return { late, change, soft, top, places };
     }).reduce((best, f) => f.soft[f.top] > best.soft[best.top] ? f : best);
     this.tried = this.describe(found);
     // In doubt, show nothing. On 18 recorded people these limits showed 14 glows, all of them on the face (see RESULTS.md)
@@ -89,7 +97,7 @@ export class Blood {
     return this.map;
   }
 
-  describe({ late, change, soft, top }) {
+  describe({ late, change, soft, top, places }) {
     const near = [], [tx, ty] = [top % COLUMNS, Math.floor(top / COLUMNS)];
     for (let i = 0; i < CELLS; i++) if (soft[i] > .5 * soft[top] && Math.hypot(i % COLUMNS - tx, Math.floor(i / COLUMNS) - ty) < 14) near.push(i);
     const weight = near.reduce((s, i) => s + soft[i], 0), middle = f => near.reduce((s, i) => s + soft[i] * f(i), 0) / weight;
@@ -97,7 +105,7 @@ export class Blood {
     const far = i => Math.hypot(i % COLUMNS - mx, Math.floor(i / COLUMNS) - my) / size; // stray points away from the face are chance
     return {
       late, parts: near.length, strength: soft[top],
-      chance: -Math.min(...PLACES.map(i => soft[i])), // chance is as strong in both directions, and blood only goes one way
+      chance: -Math.min(...places.map(i => soft[i])), // chance is as strong in both directions, and blood only goes one way
       glow: soft.map((v, i) => Math.min(1, Math.max(0, (v - .35 * soft[top]) / (.55 * soft[top]))) * Math.min(1, Math.max(0, 3 - 2 * far(i)))), // 0 to 1, for the drawing
       x: (mx + .5) / COLUMNS, y: (my + .5) / ROWS,
       percent: 100 * 2.8 * mean(near.map(i => change[i])), // from the lowest to the highest point of a beat

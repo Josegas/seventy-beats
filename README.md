@@ -11,7 +11,7 @@ In the lungs you take control. Breathe in and your heart speeds up: your light c
 
 The pulse and the breath come from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
-**[Try it in your browser](https://josegas.github.io/seventy-beats/)**: one real ride, saved as numbers, or a simulated heart. No camera, no key, nothing to install.
+**[Ride your own heartbeat in your browser](https://josegas.github.io/seventy-beats/)**: no key and nothing to install. The page has a small pulse reader of its own, and your video never leaves the tab. The app reads better: SmartSpectra finds more people and sees your breath ([both measured](RESULTS.md#the-web-page-without-smartspectra)). No webcam? The page also has a real SmartSpectra ride, saved as numbers.
 
 **Tested against a finger sensor on 18 people**, 21 to 77 years old, from public recordings. In 16 of them, the app's pushes and the sensor's heartbeats were one apart or less. Run `npm run people` to see it, or read [RESULTS.md](RESULTS.md), which also tells what failed.
 
@@ -21,7 +21,7 @@ Illustration, not to scale. Not a medical device.
 
 ## Run it
 
-Needs Node.js 22.12 or newer, a webcam and a Presage key. Linux also needs a working Vulkan driver.
+Needs Node.js 22.12 or newer, a webcam and a Presage key. Linux also needs a working Vulkan driver. It has only been tested on Linux (Mint). SmartSpectra also runs on Windows and on Macs with Apple chips, but nobody has tried this app there yet.
 
 ```
 git clone https://github.com/Josegas/seventy-beats
@@ -111,13 +111,14 @@ The web page lives in `docs/`, made from the app's own code with `npm run web`. 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
 - Video is processed on your computer. This app does not save it or send it. A hidden window opens the camera and hands each frame to the main process, which places it and gives it to SmartSpectra. The window you see gets numbers and, only while it shows you, a small picture that is drawn and forgotten. Until the first pulse it also gets the average color of 80 by 60 parts of the picture, kept for 14 seconds in memory to find the glow.
 - Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, breath, camera speed, camera warnings, how bright your face was, where the picture was placed, pushes, test keys, your answers in the game, how clear the glow was, and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
-- The web page is the same window without a camera. Its one real ride was shared on purpose by the person who made it: pulse, confidence, pulse wave and breath, with no date, name or image.
+- The web page is the same window. If you turn on your camera there, a small reader in the page (`src/renderer/reader.js`, not SmartSpectra) finds your face and looks at the color of its skin. Nothing is saved, and the page's own rules do not let it connect to anything. If your face is burned white, it lowers the exposure of your camera, and gives it back when you turn it off. Its one real ride was shared on purpose by the person who made it: pulse, confidence, pulse wave and breath, with no date, name or image.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 
 ## Credits
 
 - The scene is drawn in code with [three.js](https://threejs.org). The red blood cell shape follows Evans and Fung (1972).
 - The 18 people come from Egorov, K., et al. (2025), [Gaze into the Heart](https://doi.org/10.1145/3746027.3758255), ACM Multimedia. [MCD-rPPG](https://huggingface.co/datasets/kyegorov/mcd_rppg), CC BY 4.0. This repository has only numbers made from their videos, never a picture.
+- The web page's reader uses the method of Wang et al. (2017), [Algorithmic Principles of Remote PPG](https://doi.org/10.1109/TBME.2016.2609282). It finds the face with [pico](https://github.com/nenadmarkus/pico) by Nenad Markus (MIT, `web/pico/`).
 - Making the color of blood visible follows [Eulerian Video Magnification](https://people.csail.mit.edu/mrub/evm/) (Wu et al., MIT, 2012).
 - The strangers in the game, and the heartbeat rhythms in the tests, come from Irurzun, I. M., Garavaglia, L., Defeo, M. M., & Thomas Mailland, J. (2021), [RR interval time series from healthy subjects](https://doi.org/10.13026/51yd-d219), PhysioNet, CC BY 4.0.
 - Advice from other participants that shaped this build: camera in the main process, and your face in the upper third of the picture, from [Long Exposure](https://dev.to/timothy_akanbi/long-exposure-a-daguerreotype-that-takes-a-minute-because-the-sdk-does-113l); limiting how many pixels are drawn, from [Through the Storm](https://dev.to/vadim_albarov/through-the-storm-three-minutes-from-tense-breathing-to-calm-guided-by-the-sea-51ha); giving exposure back on Linux, from [Glassbreath](https://dev.to/anishisbusy/glassbreath-blow-a-glass-vessel-with-your-own-breathing-pgi).

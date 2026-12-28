@@ -12,7 +12,7 @@ import { Blood, drawGlow } from './blood.js';
 import { findBeats } from './beat-clock.js';
 import { TwoHearts, askWords, answerWords, heartsWords } from './two-hearts.js';
 import { Lungs, breatheWords, waitWords, toldWords, breathsWords } from './lungs.js';
-import { Chest, BREATH, guideAt, breathingIn } from './breath.js';
+import { WIDE, Chest, BREATH, guideAt, breathingIn } from './breath.js';
 import { drawPace } from './trails.js';
 import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
@@ -54,7 +54,7 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   mode = name;
   document.body.classList.remove(...Object.keys(MODES));
   document.body.classList.add(name);
-  $('mode').textContent = MODES[name].label;
+  $('mode').textContent = MODES[name].label + (name === 'live' && window.camera.web ? ' · read by this page' : name === 'replay' && window.camera.web ? ' · read by SmartSpectra' : '');
   $('leave').textContent = MODES[name].leave;
   $('keys').textContent = MODES[name].keys;
   $('problem').textContent = trouble;
@@ -70,7 +70,7 @@ function setMode(name, { trouble = '', result = '' } = {}) {
   motion.restart();
   motion.gentle = $('gentle').checked;
   hearts.clear(); game = 'lap'; gameNote = null; earLap = null;
-  lungs.clear(); airLap = null; made = []; walls = 0; if (name === 'ask') chest.clear();
+  lungs.clear(); lungs.weights = name === 'live' && window.camera.web ? WIDE : undefined; airLap = null; made = []; walls = 0; if (name === 'ask') chest.clear();
   blood.clear(); entrance = null; entered = name !== 'live'; pictures = [];
   document.body.classList.remove('glow', 'dive', 'inside', 'air', 'soon', 'lost');
   sound.air(0, 0, false);
@@ -271,9 +271,9 @@ function updateMirror(now) {
   breathing = !entered && looking && chest.draw($('breath'), now) && document.body.classList.contains('mirror');
 }
 // The ring goes where the camera found the face. The picture is a mirror, and the ellipse lies on its side
-let ringAt = -Infinity;
+let ringAt = -Infinity, facePlace = null;
 function showRing({ x, y, size }) {
-  ringAt = epoch();
+  ringAt = epoch(); facePlace = { x, y, size };
   for (const ring of document.querySelectorAll('.ring')) Object.assign(ring.style, { cx: `${320 * (1 - x)}px`, cy: `${240 * y}px`, rx: `${240 * .66 * size}px`, ry: `${240 * .5 * size}px` });
 }
 // The breath shows at once that the camera works, so the wait for the pulse feels shorter
@@ -306,7 +306,7 @@ function enter() {
   if (entrance) { entrance.beats = findBeats(blood.points, ride.clock.period ?? .86); return; }
   if (!looking) { entered = true; return; }
   entered = true;
-  const map = blood.learn(), tried = blood.tried;
+  const map = blood.learn(window.camera.web ? facePlace : null), tried = blood.tried;
   if (tried) window.camera.glow(+!!map, tried.strength, tried.chance, tried.parts, tried.percent, tried.late);
   entrance = { since: clock(), map, late: Math.max(1.4, ride.reading.delay + .3), beats: findBeats(blood.points, ride.clock.period ?? .86), heard: epoch() - 1.4, diving: false };
   $('mirror').style.transformOrigin = map ? `${100 * (1 - map.x)}% ${100 * map.y}%` : '50% 36%'; // the picture is a mirror
@@ -522,7 +522,8 @@ function updatePanel(now) {
       `wave        ${show(live.delay, 2)} s late`,
       `beat clock  ${ride.jumpedAt !== null ? 'stopped, the reading jumped' : ride.clock.next === null ? 'waiting' : ride.clock.locked ? 'on a clear pulse' : 'following the rate'}`,
       `pushes      ${score.onTime} of ${score.pushes} on time, typical ${show(score.medianMs, 0, ' ms')}`);
-    if (mode === 'live') lines.push('test keys   B: neck test, Space: a beat you feel, M: mark');
+    if (live.detail) lines.push(`page        ${live.detail}`);
+    else if (mode === 'live') lines.push('test keys   B: neck test, Space: a beat you feel, M: mark');
     drawWave($('wave'), live.wave);
   }
   lines.push(`card        ${card.match(/NVIDIA GeForce[^/(]*|Intel[^,(]*|AMD[^,(]*|Apple[^,(]*/)?.[0].trim() ?? card}`);
@@ -553,7 +554,7 @@ function frame(now) {
   updatePulse(t, e, Math.min(.1, took / 1000));
   updateHearts(t, e);
   const at = mode === 'ask' ? 0 : updateLungs(t, e, Math.min(.1, took / 1000)), lights = lungs.lights(at);
-  scene.draw({ ...motion.state(t), two: lights ?? hearts.lights(t), air: WIDER * walls, still: lights?.apart ?? 0 });
+  scene.draw({ ...motion.state(t), two: lights ?? hearts.lights(t), air: WIDER * walls, still: lights?.apart ?? 0, even: mode === 'live' && window.camera.web ? 1 : 0 }); // the page reads your face, so the screen must not flash on it
   if (lungs.on || drawnPace) { drawPace($('air'), scene.spots[0], lungs, at); drawnPace = lungs.on; }
   sound.flow(motion.v(t), motion.lift);
   updateLap(t);

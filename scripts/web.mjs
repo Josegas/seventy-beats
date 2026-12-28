@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ADDRESS = 'https://josegas.github.io/seventy-beats/';
-const ABOUT = 'Once around the body in 70 heartbeats, pushed by a real pulse that a webcam read.';
+const ABOUT = 'Once around the body in 70 heartbeats. Your own heart is the engine, and a webcam is enough.';
 
 function swap(text, from, to) {
   if (text.split(from).length !== 2) throw new Error(`Expected once in index.html: ${from}`);
@@ -38,7 +38,7 @@ export function build(out) {
   write('index.html', page);
 
   for (const file of fs.readdirSync(path.join(root, 'src/renderer'))) if (/\.(js|css)$/.test(file)) copy(`src/renderer/${file}`, file);
-  for (const file of ['camera.js', 'real-ride.js', 'cover.jpg']) copy(`web/${file}`, file);
+  for (const file of ['camera.js', 'sight.js', 'exposure.js', 'pico/pico.js', 'pico/facefinder.js', 'pico/LICENSE', 'real-ride.js', 'cover.jpg']) copy(`web/${file}`, file);
   write('.nojekyll', '');
 
   // three.js: only the files that the scene really imports
