@@ -512,7 +512,7 @@ let panelAt = 0;
 function updatePanel(now) {
   if ($('panel').hidden || mode === 'ask' || now - panelAt < 250) return;
   panelAt = now;
-  const s = stats(), lines = [`scene       ${show(s?.fps, 0)} frames per second, 95% under ${show(s?.slow, 1, ' ms')}, ${scene.r.domElement.width}×${scene.r.domElement.height}`];
+  const s = stats(), lines = [`scene       ${show(s?.fps, 0)} frames per second, 95% under ${show(s?.slow, 1, ' ms')}, ${scene.size.join('×')}`];
   if (mode === 'simulated') lines.push(`heart       ${bpm || 'no'} beats per minute (simulated)`);
   else {
     const e = epoch(), live = ride.reading, score = ride.score();

@@ -369,6 +369,16 @@ The drawing was then rewritten to look the same with less work: the blur is made
 | RTX 3050, 1920×1080 | | 4 ms |
 
 Now it fills any window. It starts with up to 1920×1080, counts its frames, and draws a lighter picture after two slow seconds.
+
+The lighter picture still looked worse on the page than in the app, and a person said so. The browser was stretching a small picture, and edges had stairs.
+Now a last step makes it as big as the screen: a curve through the nearest pixels, sharper detail, and smooth edges. Time for one picture on the Intel UHD, the average of 14, each drawn size enlarged to 1920×1080:
+
+| Drawn at | 1920×1080 | 1633×919 | 1398×787 | 1155×650 | 894×503 |
+| --- | --- | --- | --- | --- | --- |
+| Time | 43 to 73 ms | 35 ms | 29 ms | 20 ms | 16 ms |
+
+These times change from one run to the next; the first column shows two runs. On the RTX 3050 every size takes about 5 ms.
+In a hidden window with a pretend webcam, the page on the Intel card settled on the smallest size, at 46 frames per second. How it moves in a normal browser window with a real webcam was not measured.
 Not measured yet: the frames per second of the scene on a full screen that nothing else is using, and while the camera is reading. The eighth ride used both together and the camera kept its 30 frames per second, but the speed of the scene was not written down.
 
 ## What went wrong

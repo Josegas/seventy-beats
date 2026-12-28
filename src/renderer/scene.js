@@ -82,7 +82,9 @@ function noiseTextures(n=256){ const R=rng(5),v=new Uint8Array(n*n).map(()=>R()*
   return [near,spots].map(d=>{const x=new THREE.DataTexture(d,n,n,THREE.RGBAFormat); x.wrapS=x.wrapT=THREE.RepeatWrapping; x.minFilter=x.magFilter=THREE.NearestFilter; x.needsUpdate=true; return x;}); }
 // Builds the renderer and returns {draw}. draw() takes the object made by HeartMotion.state().
 // From the finest picture to the lightest. pixels: how many are drawn. light: simpler shapes and edges, for slow cards.
-export const QUALITY=[{pixels:2.08e6},{pixels:1.3e6,light:true},{pixels:.8e6,light:true},{pixels:.45e6,light:true}];
+export const QUALITY=[{pixels:2.08e6},{pixels:1.5e6,light:true},{pixels:1.1e6,light:true},{pixels:.75e6,light:true},{pixels:.45e6,light:true}];
+// However few are drawn, the picture always fills the screen's own pixels, up to this many: see grow, below
+const SCREEN=4.2e6;
 // fastCard: ask for the faster of two graphics cards. Only for the web page: in the app, with Vulkan, asking for it fails.
 export function createScene({width=1280,height=720,parent=document.body,fastCard=false}={}){ const W=width,H=height;
   const renderer=more=>new THREE.WebGLRenderer({antialias:false,depth:false,alpha:false,...more}); let r; if(fastCard)try{r=renderer({powerPreference:'high-performance'});}catch{/* the usual card, then */} r??=renderer(); r.setSize(W,H,false); r.setPixelRatio(1); parent.appendChild(r.domElement);
@@ -108,9 +110,9 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   const pass=(uniforms,fragmentShader)=>new THREE.ShaderMaterial({uniforms,vertexShader:vsq,fragmentShader,depthTest:false,depthWrite:false});
   const px={value:new THREE.Vector2()}, unit={value:1}, tC={value:rt.texture}, quad=new FullScreenQuad(), step=(material,target)=>{ quad.material=material; r.setRenderTarget(target); quad.render(r); };
   const shrink=pass({tC,px},`varying vec2 v;uniform sampler2D tC;uniform vec2 px;void main(){vec3 c=vec3(0.);float b=0.;for(int i=0;i<4;i++){vec4 k=texture2D(tC,v+px*(vec2(i&1,i>>1)-.5));c+=min(k.rgb,vec3(8.));b=abs(k.a)>abs(b)?k.a:b;}gl_FragColor=vec4(c*.25,b);}`);
-  const blur=pass({tS:{value:small.texture},px,unit},`varying vec2 v;uniform sampler2D tS;uniform vec2 px;uniform float unit;void main(){vec4 o=texture2D(tS,v);float c0=abs(o.a),n=1.,over=0.;vec3 s=o.rgb;
+  const taps={value:36}, blur=pass({tS:{value:small.texture},px,unit,taps},`varying vec2 v;uniform sampler2D tS;uniform vec2 px;uniform float unit,taps;void main(){vec4 o=texture2D(tS,v);float c0=abs(o.a),n=1.,over=0.;vec3 s=o.rgb;
    float turn=6.2832*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); // another turn for each point, or the samples draw rings
-   for(int i=1;i<36;i++){float r=15.*sqrt((float(i)-.5)/35.),a=float(i)*2.39996+turn;vec4 k=texture2D(tS,v+vec2(cos(a),sin(a))*r*unit*px);float c=abs(k.a);bool front=k.a<o.a-.5;if(!front)c=min(c,c0*2.);float m=smoothstep(r-1.6,r+1.6,c);s+=mix(s/n,k.rgb,m);n+=1.;if(front)over+=m;}gl_FragColor=vec4(s/n,over/35.);}`);
+   for(int i=1;i<36;i++){if(float(i)>=taps)break;float r=15.*sqrt((float(i)-.5)/(taps-1.)),a=float(i)*2.39996+turn;vec4 k=texture2D(tS,v+vec2(cos(a),sin(a))*r*unit*px);float c=abs(k.a);bool front=k.a<o.a-.5;if(!front)c=min(c,c0*2.);float m=smoothstep(r-1.6,r+1.6,c);s+=mix(s/n,k.rgb,m);n+=1.;if(front)over+=m;}gl_FragColor=vec4(s/n,over/(taps-1.));}`);
   const smooth=pass({tS:{value:rough.texture},px},`varying vec2 v;uniform sampler2D tS;uniform vec2 px;void main(){vec4 s=vec4(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)s+=texture2D(tS,v+vec2(x,y)*2.*px);gl_FragColor=s/9.;}`);
   const bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.42,.7,.80);
   // Every beat doubles the light of this picture, and that light moves the colors of a face much more than its blood does.
@@ -123,15 +125,29 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   varying vec2 v;uniform sampler2D tB,tG;void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 u=v+(vec2(x,y)-1.5)/vec2(128.,64.),c=u-.5;vec3 q=ACESFilmicToneMapping(texture2D(tB,u).rgb+.5*texture2D(tG,u).rgb);s+=dot(q,vec3(1.))*pow(1.-1.05*smoothstep(.10,.62,dot(c,c)),2.2);}gl_FragColor=vec4(vec3(s/16.),1.);}`);
   const adapt=pass({tL:{value:total.texture},tU:{value:null},rate:{value:1}},`varying vec2 v;uniform sampler2D tL,tU;uniform float rate;void main(){gl_FragColor=vec4(vec3(mix(texture2D(tU,vec2(.5)).r,textureLod(tL,vec2(.5),5.).r,rate)),1.);}`);
   // last: blur or sharp, bloom, lens edges, film colors, vignette, grain and the golden arrival
-  const fin=pass({tC,tB:{value:soft.texture},tG:{value:bloom.renderTargetsHorizontal[0].texture},t:{value:0},k:{value:0},f:{value:1},home:{value:0},even:{value:0},tL:{value:total.texture},tU:{value:null},toneMappingExposure:{value:1.35}},`
+  const fin=pass({tC,tB:{value:soft.texture},tG:{value:bloom.renderTargetsHorizontal[0].texture},t:{value:0},k:{value:0},f:{value:1},home:{value:0},grain:{value:.028},even:{value:0},tL:{value:total.texture},tU:{value:null},toneMappingExposure:{value:1.35}},`
   #define saturate(a) clamp(a,0.,1.)
   #include <tonemapping_pars_fragment>
-  varying vec2 v;uniform sampler2D tC,tB,tG,tL,tU;uniform float t,k,f,home,even;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  varying vec2 v;uniform sampler2D tC,tB,tG,tL,tU;uniform float t,k,f,home,even,grain;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   vec3 at(vec2 u,vec3 glow){vec4 a=texture2D(tC,u),b=texture2D(tB,u);return mix(a.rgb+glow,b.rgb,max(smoothstep(.5,2.2,abs(a.a)),min(1.,b.a*5.)));}
-  void main(){vec2 c=v-.5;float r=dot(c,c);vec2 o=c*r*(.010+.02*k);vec3 g=texture2D(tG,v).rgb,q=vec3(at(v+o,g).r,at(v,g).g,at(v-o,g).b);q=ACESFilmicToneMapping(q);if(even>0.)q*=clamp(pow((texture2D(tU,vec2(.5)).r+.003)/(textureLod(tL,vec2(.5),5.).r+.003),even),.3,3.);q=sRGBTransferOETF(vec4(q,1.)).rgb;q*=1.-1.05*smoothstep(.10,.62,r);q+=(h(v*vec2(1920.,1080.)+t)-.5)*.028;q=mix(q,vec3(1.,.80,.42)*(1.15-.9*r),home);gl_FragColor=vec4(q*f,1.);}`);
+  void main(){vec2 c=v-.5;float r=dot(c,c);vec2 o=c*r*(.010+.02*k);vec3 g=texture2D(tG,v).rgb,q=vec3(at(v+o,g).r,at(v,g).g,at(v-o,g).b);q=ACESFilmicToneMapping(q);if(even>0.){float dim=clamp(pow((texture2D(tU,vec2(.5)).r+.003)/(textureLod(tL,vec2(.5),5.).r+.003),1.12*even),.25,3.);q*=mix(dim,max(1.,dim),smoothstep(.45,.95,max(q.r,max(q.g,q.b))));q=min(q,1.);}q=sRGBTransferOETF(vec4(q,1.)).rgb;q*=1.-1.05*smoothstep(.10,.62,r);q+=(h(v*vec2(1920.,1080.)+t)-.5)*grain;q=mix(q,vec3(1.,.80,.42)*(1.15-.9*r),home);gl_FragColor=vec4(q*f,1.);}`);
+  // On a slow card the scene is drawn smaller. Stretched by the browser it looks soft, so this last step makes it bigger:
+  // a curve through the nearest pixels (Catmull-Rom) instead of a straight line, then sharper edges that never go beyond
+  // the colors around them, and the grain in the screen's own pixels.
+  const flat=new THREE.WebGLRenderTarget(2,2,{depthBuffer:false}), from={value:new THREE.Vector2(2,2)}; let bigger=false;
+  const grow=pass({tF:{value:flat.texture},from,t:fin.uniforms.t},`varying vec2 v;uniform sampler2D tF;uniform vec2 from;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  void main(){vec2 p=v*from,c=floor(p-.5)+.5,f=p-c,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),m=b+d,o=(c+d/m)/from,l=(c-1.)/from,r=(c+2.)/from;
+   vec3 q=texture2D(tF,o).rgb*m.x*m.y+texture2D(tF,vec2(l.x,o.y)).rgb*a.x*m.y+texture2D(tF,vec2(r.x,o.y)).rgb*e.x*m.y+texture2D(tF,vec2(o.x,l.y)).rgb*m.x*a.y+texture2D(tF,vec2(o.x,r.y)).rgb*m.x*e.y; q/=m.x*m.y+(a.x+e.x)*m.y+m.x*(a.y+e.y);
+   vec2 s=1./from; vec3 n1=texture2D(tF,v+vec2(s.x,0.)).rgb,n2=texture2D(tF,v-vec2(s.x,0.)).rgb,n3=texture2D(tF,v+vec2(0.,s.y)).rgb,n4=texture2D(tF,v-vec2(0.,s.y)).rgb,lo=min(q,min(min(n1,n2),min(n3,n4))),hi=max(q,max(max(n1,n2),max(n3,n4)));
+   q=clamp(q+.5*(q-.25*(n1+n2+n3+n4)),lo,hi);
+   // On a strong edge, the average along the edge instead (as FXAA does): no stairs
+   vec3 l3=vec3(.299,.587,.114); float nw=dot(texture2D(tF,v+vec2(-s.x,s.y)).rgb,l3),ne=dot(texture2D(tF,v+s).rgb,l3),sw=dot(texture2D(tF,v-s).rgb,l3),se=dot(texture2D(tF,v+vec2(s.x,-s.y)).rgb,l3),here=dot(texture2D(tF,v).rgb,l3),most=max(here,max(max(nw,ne),max(sw,se))),least=min(here,min(min(nw,ne),min(sw,se)));
+   vec2 way=vec2(sw+se-nw-ne,nw+sw-ne-se); way=clamp(way/(min(abs(way.x),abs(way.y))+max((nw+ne+sw+se)*.03,.008)),-6.,6.)*s;
+   vec3 near=.5*(texture2D(tF,v-way/6.).rgb+texture2D(tF,v+way/6.).rgb),far=near*.5+.25*(texture2D(tF,v-way*.5).rgb+texture2D(tF,v+way*.5).rgb); float fl=dot(far,l3);
+   q=mix(q,fl<least||fl>most?near:far,smoothstep(.1,.3,(most-least)/(most+.04))); q+=(h(v*vec2(1920.,1080.)+t)-.5)*.028; gl_FragColor=vec4(q,1.);}`);
   // Fills any window, with as many pixels as the quality allows and never more than the screen has
-  const fit=(w,h,{pixels,light=false}=QUALITY[0])=>{ const k=Math.min(1,Math.sqrt(pixels/(w*h))); w=Math.max(2,Math.round(w*k)); h=Math.max(2,Math.round(h*k)); wall.geometry=walls[+light]; cells.geometry=shapes[+light]; if(rt.samples!==(light?2:4)){rt.samples=light?2:4;rt.dispose();}
-    r.setSize(w,h,false); rt.setSize(w,h); for(const half of [small,rough,soft])half.setSize(w>>1,h>>1); bloom.setSize(w,h); px.value.set(1/w,1/h); unit.value=h/720; cam.aspect=w/h; };
+  const fit=(w,h,{pixels,light=false}=QUALITY[0])=>{ const cut=(w,h,most)=>{const k=Math.min(1,Math.sqrt(most/(w*h)));return [Math.max(2,Math.round(w*k)),Math.max(2,Math.round(h*k))];}, full=cut(w,h,SCREEN); [w,h]=cut(w,h,pixels); bigger=w<.98*full[0]; taps.value=light?24:36; wall.geometry=walls[+light]; cells.geometry=shapes[+light]; if(rt.samples!==(light?2:4)){rt.samples=light?2:4;rt.dispose();}
+    r.setSize(...bigger?full:[w,h],false); flat.setSize(w,h); from.value.set(w,h); fin.uniforms.grain.value=bigger?.006:.028; rt.setSize(w,h); for(const half of [small,rough,soft])half.setSize(w>>1,h>>1); bloom.setSize(w,h); px.value.set(1/w,1/h); unit.value=h/720; cam.aspect=w/h; };
   fit(W,H);
   // Two lights, one on each side: the same size and the same beat of light, so only the rhythm tells them apart.
   // The light on the walls stands between both and leans to the brighter one.
@@ -147,7 +163,7 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
     cam.position.copy(p).add(new THREE.Vector3(.8*Math.sin(time*.31),1.6+.5*Math.sin(time*.23),0).multiplyScalar(rc)); cam.up.set(Math.sin(.06*Math.sin(time*.17)),1,0); cam.lookAt(q); cam.fov=Math.atan(Math.tan(Math.PI*33/180)*Math.min(1.9,Math.max(1,1.6/cam.aspect)))*360/Math.PI+5*k+9*lift; // taller windows see more, up and down
      cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); core.scale.setScalar(3.1); core.material.opacity=1; two(o.two,at,ra); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft);
     fin.uniforms.even.value=o.even??0; if(o.even){ adapt.uniforms.tU.value=usual.texture; adapt.uniforms.rate.value=steadyAt===null?1:1-Math.exp(-Math.min(.1,Math.max(0,time-steadyAt))/3); steadyAt=time; step(add,total); step(adapt,next); [usual,next]=[next,usual]; fin.uniforms.tU.value=usual.texture; } else steadyAt=null;
-    step(fin,null); }};
+    step(fin,bigger?flat:null); if(bigger)step(grow,null); }, get size(){ return [rt.width,rt.height]; }};
 }
 
 // ---------- what one heartbeat does: push, light, lens kick

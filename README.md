@@ -104,7 +104,7 @@ A heart speeds up when you breathe in and slows down when you breathe out ([why]
 
 `npm test` checks all this with a pretend heart whose true beats are known, a pretend SmartSpectra that refuses bad places, the rhythms of five real people, and the 18 recorded people. No camera or key needed.
 
-The web page lives in `docs/`, made from the app's own code with `npm run web`. On a slow graphics card, the app and the page draw a lighter picture by themselves.
+The web page lives in `docs/`, made from the app's own code with `npm run web`. On a slow graphics card, the app and the page draw a lighter picture by themselves, then enlarge it to the screen's own size with smooth edges.
 
 ## Consent and data
 

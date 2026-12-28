@@ -4,7 +4,7 @@ const SLOW = 28; // milliseconds per picture, about 36 per second
 const FULL = 18; // about 55 per second
 
 export class Pace {
-  constructor(levels) { this.levels = levels; this.level = 0; this.triedAgain = false; this.rest(0); }
+  constructor(levels) { this.levels = levels; this.level = 0; this.step = 0; this.triedAgain = false; this.rest(0); }
   rest(now, wait = 1000) { this.from = now + wait; this.drawn = this.slow = this.fast = 0; } // the first pictures are slow on any card
 
   // Call on every picture. True when the level changed.
@@ -18,8 +18,8 @@ export class Pace {
     this.from = now; this.drawn = 0;
     this.slow = each > SLOW ? this.slow + 1 : 0;
     this.fast = each < FULL ? this.fast + 1 : 0;
-    if (this.slow >= 2 && this.level < this.levels - 1) this.level++; // one slow second can be anything
-    else if (this.fast >= 4 && this.level > 0 && !this.triedAgain) { this.triedAgain = true; this.level--; } // maybe only the start was slow
+    if (this.slow >= 2 && this.level < this.levels - 1) this.level += this.step = Math.min(this.levels - 1 - this.level, each > 2 * SLOW ? 2 : 1); // one slow second can be anything
+    else if (this.fast >= 4 && this.level > 0 && !this.triedAgain) { this.triedAgain = true; this.level -= this.step; } // maybe only the start was slow
     else return false;
     this.rest(now, 500);
     return true;
