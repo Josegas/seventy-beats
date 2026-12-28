@@ -25,6 +25,27 @@ Twenty were drawn at random before seeing any result, 5 in each age group, half 
 - The finger's own delay is taken away for each person, for the app and for the metronome. In these files the finger's signal is upside down, which was noticed after the first results and corrected for everyone.
 - These videos are indoors, sitting, with little variety of skin tones. This says nothing about other conditions.
 
+### Anyone can sit down
+
+SmartSpectra refused 13 of those 20 people as the camera saw them: "Place more of the chest in view", and not one pulse. They sat in front of a webcam like anybody would.
+The same happened in the first 14 sessions with a real person. The warnings that lasted more than 3 seconds add up to 12 minutes. No pulse came during any of them: 87% of that time the face was in a bad place, and 13% it was too dark.
+
+So the app now places the picture by itself (`src/framing.js`). It was tried with the real SmartSpectra on the refused videos:
+
+| | As the camera sees them | Placed by the app |
+| --- | --- | --- |
+| Refused people who were read | 0 of 11 | 11 of 11 |
+| First pulse | never | after 13.1 s (the middle one; from 12.5 to 19.6) |
+
+- Two of the 13 are not in the table: one video has two faces, which SmartSpectra does not read, and the other has a wrong clock.
+- **Gray, not black.** The table was made with black around the picture. Then a real ride showed that SmartSpectra says "too dark" to a well lit face when there is a lot of black (see [the thirteenth ride](#thirteenth-ride-the-first-that-places-itself)). One video was faded to black twice: with black around it the warning came when the face had 28 of 255 of brightness, and with gray it never came, not even at 9. So now the empty part is gray.
+- **Sliding on the chair.** One video was moved 250 pixels to one side in 10 seconds. The app followed, there was no warning, and the pulse never stopped. The confidence fell to 35 for a few seconds while the app moved, so now it moves at half that speed.
+- **A fifth of the light.** Two videos were darkened to 20%, with noise added. With gray around them there was no warning, the first pulse came after 12.5 seconds, and the pulse was almost the same as in full light (within 1 per minute in both people). An earlier version made the picture brighter instead. It read worse (up to 2.6 per minute away, with less confidence), so that code is gone. A real dark room can be worse than this.
+- **Almost dark.** With about a tenth of the light that earlier version found the face, but the pulse was wrong: it moved between 75 and 102 per minute, when the same person read 71 to 75 in full light. SmartSpectra was not sure either (21 to 45 of 100). So when a face is that dark and SmartSpectra is not sure, nothing pushes and the app asks for a lamp. Playing the three dark sessions again, their 15 pushes went to 0, and the good rides kept all of theirs.
+- **The webcam slows down in the dark.** Opening it in a window lets it do so, and SmartSpectra needs 30 frames per second. Found in the settings of a real webcam. The app now asks for a steady speed again after opening it.
+- **The pushes.** The whole app with one of the refused people: 32 of 35 pushes within 150 ms of a heartbeat the camera saw.
+- **It crashed first.** SmartSpectra compares each frame with the one before, and closes the whole app when their size changes. The first version changed it. Now the size is always the same, and a test watches it.
+
 ### Pushing earlier
 
 Each push used to aim at the peak of the camera's wave. That peak comes late: from the first rise of a pulse to its top there are about 0.2 s, and in these 18 people the finger's first rise came 0.23 s before it (from 0.20 to 0.33). A neck feels it earlier than a finger. So now each push goes out 0.25 s sooner.
@@ -186,6 +207,28 @@ The same day, 246 seconds, the first real ride with the lap, the pulse on screen
 - In the ninth ride the key G turned the game off without a word, because it was pressed twice while the ride was stopped. Now it always answers, and a second press while waiting does nothing.
 - The glow was shown in all three, the first times with a live camera. The color changed by 0.5% to 0.6%.
 - The thumps of the heart were too low for small speakers. The part above 250 Hz, which those can play, is now 57 times stronger during the game.
+
+### Twelfth ride, the first time in the lungs
+
+On December 27, for 204 seconds, with one round by breath. The person chose the wrong light, and then the app froze. Both were the app's fault:
+
+- **The answer.** The saved numbers say that their heart did follow their breath, from about 66 to 99 beats per minute (likeness 0.95, where 1 is perfect; the stranger's was 0.42). But they breathe in about 2 seconds before the words, and the app only looked for a heart that came after the words. It also took a heartbeat that the camera missed for a very slow one. Now both hearts are compared with the person's own chest, which reaches the app in 0.07 seconds, and their breath is on screen.
+- **The freeze.** The light went low and SmartSpectra lost the pulse. The app forgot until when it had seen heartbeats, and a loop never ended. A test now repeats it.
+- **Is it fair?** A pretend player who only compares the lines finds the right light in 60 of 60 rounds, with the breath of that ride and 60 stretches of strangers. Before the change it was 48 of 60.
+- **Can it claim something false?** If the heart ignored the breath, the app would still say "with your breath in it sped up" in 22% of the rounds with one breath, 12% with two, 7% with three and 2% with four (150 simulated rounds each). After measuring that, the rule for short rounds was made stricter.
+- The average pulse that SmartSpectra gives hardly moved in that round, from 76 to 82. Beat by beat it went from 66 to 99.
+
+### Thirteenth ride, the first that places itself
+
+On December 27 at night, for 226 seconds, with a lamp. The person only sat down.
+
+- **The app found the face in less than 2 seconds and moved the picture once.** The face was large, half of the height of the picture, so it was drawn smaller. After second 9 there was not one warning in 216 seconds. In the ride before, with the old camera path, there were 61 seconds of them.
+- **The start was worse than it had to be.** First pulse after 20.1 seconds. The app had put a lot of black around the picture, SmartSpectra said "too dark", the app made the picture brighter, SmartSpectra said "too bright", and so on for 2 seconds. Now the empty part is gray and the picture is never changed.
+- **A wrong number on screen.** It said that each heartbeat changed the color of the face by about 5.5%. That was the app changing the brightness, not blood. Other rides gave 0.5% to 1.1%. Now the glow uses the picture as it comes, and a change of 3% or more is never called blood.
+- **The lungs were too hard.** The person was right in 3 of 5 rounds. In 3 of the 5 their heart clearly followed their breath (from about 84 to 104 beats per minute in the last one). But a round could be answered after one breath, when a stranger can fit by chance, and after one right answer the next stranger also breathed slowly. Both wrong answers were with those strangers.
+  Now the answer opens only when your line fits your breath clearly better than the other one, and a closer stranger comes after two right answers in a row. In 60 pretend rounds with a small change of the heart, the lines pointed to the wrong heart in 9 of them with the old rule and in 2 with the new one. With larger changes, in 0.
+- **Slow breaths make the next beat harder to predict.** 123 of 185 pushes on a clear pulse landed within 150 ms (66%). Before the first breath in the lungs it was 78%, and in the calm ride of that morning 96%. The pace moved between 84 and 104, and the app has to predict more than a second ahead. It says "Every push is your heartbeat" only while they land.
+- By ear, the person was right in the only round of that ride.
 
 ### Showing a faster heart
 

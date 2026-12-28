@@ -10,4 +10,14 @@ function readKey(file = path.join(__dirname, '..', '.env')) {
   return (saved.SMARTSPECTRA_API_KEY || process.env.SMARTSPECTRA_API_KEY || '').trim();
 }
 
-module.exports = { readKey };
+// Puts the key in .env, only for this user, and keeps any other line. False when it cannot be a key.
+function saveKey(key, file = path.join(__dirname, '..', '.env')) {
+  key = String(key).trim();
+  if (!/^[\w.~+/=-]{8,200}$/.test(key)) return false;
+  let lines = [];
+  try { lines = fs.readFileSync(file, 'utf8').split('\n').filter(line => line && !/^\s*SMARTSPECTRA_API_KEY\s*=/.test(line)); } catch { /* no .env yet */ }
+  fs.writeFileSync(file, [...lines, `SMARTSPECTRA_API_KEY=${key}`, ''].join('\n'), { mode: 0o600 });
+  return true;
+}
+
+module.exports = { readKey, saveKey };

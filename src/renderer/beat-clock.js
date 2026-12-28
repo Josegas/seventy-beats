@@ -5,6 +5,7 @@
 // All times are seconds on the same clock as the SDK samples (epoch microseconds / 1e6).
 
 const ON_TIME = .15; // a push this close to a beat, in seconds, counts as landing on it
+const EDGE = .35;    // a top closer than this to the end of the wave is not a beat yet
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const median = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : NaN; };
 
@@ -51,13 +52,15 @@ export class BeatClock {
     this.lead = lead;
     this.fired = [];   // every push: when it should be felt, if the pulse was clear, and later how far the real beat was
     this.seen = [];    // beats the wave has confirmed
+    this.near = [];    // the newest ones, which can still move a little
     this.checked = 0;  // how many pushes the wave has already passed
+    this.until = -Infinity;
     this.drop();
   }
 
   // Forget the signal, for example when the face goes away. The pushes and their score stay.
   // The last pushes never got a wave to compare with, and the one that comes later says nothing about them.
-  drop() { this.s = []; this.r = []; this.next = null; this.period = null; this.agree = 0; this.lastT = -Infinity; this.from = this.checked = this.fired.length; }
+  drop() { this.s = []; this.r = []; this.near = []; this.next = null; this.period = null; this.agree = 0; this.lastT = -Infinity; this.from = this.checked = this.fired.length; }
 
   // rate: {t, bpm, confidence} from cardio.pulseRate
   addRate(r) { this.r.push(r); if (this.r.length > 5) this.r.shift(); }
@@ -68,9 +71,11 @@ export class BeatClock {
     while (this.s.length && this.s[0].t < this.lastT - 12) this.s.shift();
     if (!this.r.length) return;
     const rate = 60 / median(this.r.map(r => r.bpm)), end = this.lastT;
+    this.until = end - EDGE;
     const all = findBeats(this.s, rate).filter(t => t < end - .12);
     if (all.length < 4) return;
     for (const t of all) if (t < end - 1 && (!this.seen.length || t > this.seen.at(-1) + .5 * rate)) this.seen.push(t);
+    this.near = all.filter(t => t < end - EDGE && t > (this.seen.at(-1) ?? -Infinity) + .5 * rate);
     this.check();
 
     // How steady the last 6 beats are. This only decides what the screen may claim.
@@ -98,6 +103,10 @@ export class BeatClock {
       f.off = Math.min(...this.seen.slice(-40).map(b => Math.abs(b - f.t)));
     }
   }
+
+  // Every heartbeat that was measured, and until when. Nothing here is predicted. Both stay when the signal is lost.
+  get known() { return [...this.seen.slice(-90), ...this.near]; }
+  get knownUntil() { return this.until; }
 
   // An old rate says nothing about now. The SDK sends one about every second.
   get confidence() { return this.r.length && this.lastT - this.r.at(-1).t < 3 ? median(this.r.map(r => r.confidence)) : 0; }

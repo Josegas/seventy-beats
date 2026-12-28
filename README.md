@@ -3,13 +3,15 @@
 Your face lights up in the dark with your own blood, the camera dives into it, and you ride once around the body behind a golden atom. Your own heartbeat is the only thing that pushes you.
 A lap takes 70 heartbeats: heart, artery, capillary, vein, heart, lungs and home. At rest, about 70 beats move as much blood as a body holds.
 
-Then the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?** Each right answer brings a stranger who is harder to tell from you.
+Then the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?** In the lungs you find out in another way: breathe slowly, and only your own heart follows your breath.
 
-The pulse comes from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
+The pulse and the breath come from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
 **[Try it in your browser](https://josegas.github.io/seventy-beats/)**: one real ride, saved as numbers, or a simulated heart. No camera, no key, nothing to install.
 
 **Tested against a finger sensor on 18 people**, 21 to 77 years old, from public recordings. In 16 of them, the app's pushes and the sensor's heartbeats were one apart or less. Run `npm run people` to see it, or read [RESULTS.md](RESULTS.md), which also tells what failed.
+
+**You do not have to sit right.** SmartSpectra refused 13 of 20 recorded people because their chest did not fit in the picture. Here the app places the picture by itself. It read all 11 of them that were tried again, and nobody had to move.
 
 Illustration, not to scale. Not a medical device.
 
@@ -17,27 +19,26 @@ Illustration, not to scale. Not a medical device.
 
 Needs Node.js 22.12 or newer, a webcam and a Presage key. Linux also needs a working Vulkan driver.
 
-1. Get a key at [physiology.presagetech.com](https://physiology.presagetech.com).
-2. Copy `.env.example` to `.env` and paste the key there. Git ignores `.env`.
-3. Run:
-
 ```
+git clone https://github.com/Josegas/seventy-beats
+cd seventy-beats
 npm install
 npm start
 ```
 
-The first start downloads Electron, so it takes longer. No key? Choose **Try it with a simulated heart**.
+The app asks for the key once, on its first screen. It is free at [physiology.presagetech.com](https://physiology.presagetech.com), and it stays in a file on your computer (`.env`) that Git ignores. No key? Choose **Try it with a simulated heart**. The first start downloads Electron, so it takes longer.
 
-- Sit about 80 cm (an arm's length) from the screen, facing a lamp or a window. You see yourself, with an outline that shows where your head and shoulders go.
-- Turn your sound on, and rest one hand on the arrow keys.
-- Then hold still. The first pulse needs about 15 good seconds in a row, and a bar counts them. Any slip, even a very short one, starts the count again.
+Then press **Turn on my camera** and hold still. A ring finds your face and closes in about 15 seconds, and the ride begins. Everything else comes by itself.
+
+- Sit as you always do, with some light on your face and the sound on.
 - Headphones help: the heartbeat is very low. Use wired ones, because Bluetooth delays the sound.
 - On Linux, install `v4l-utils`. The app uses it to keep the camera at a steady speed and to give its settings back when you leave.
-- `npm start -- --windowed` opens a window instead of full screen.
+- `npm start -- --windowed` opens a window instead of full screen. `npm start -- --plain-camera` lets SmartSpectra open the camera, without the app's help to place you.
 
 | Key | What it does |
 | --- | --- |
 | ←, → | Two hearts: choose the light that is you. There are buttons too |
+| L | Go straight to the lungs, and breathe there again |
 | G | Two hearts: start now and play without an end, or turn it off |
 | H | Two hearts, camera on: turn off the sound of your heart and play by feel, with two fingers on your neck. Press it again to hear it |
 | C | Camera on: hide your own picture, or bring it back |
@@ -60,8 +61,17 @@ When the late wave arrives, the app checks its own prediction and reports it aft
 - It says `Every push is your heartbeat.` only with a clear pulse, and after at least 4 of its last 6 checked pushes landed. Until then it says `Following your pulse rate.`
 - If the pulse reading jumps more than 10 per minute above its last 20 seconds, the pushes stop and the app says so. A camera can misread a pulse, and [it happened](RESULTS.md#what-went-wrong).
 - Your calm pulse and your pulse now are on screen, with a line of the last two and a half minutes. When the pulse goes up, the ride gets brighter and louder. It says `Your pulse went up` only after 4 seconds in a row at least 12 per minute above calm, with a clear reading among them.
-- Without a pulse there are no pushes. If your face or the light goes away, the ride slows down, goes dark and tells you why.
+- Without a pulse there are no pushes. If your face goes away, the ride slows down, goes dark and tells you why.
 - `LIVE`, `REPLAY` and `SIMULATED` are never mixed, and the label is always on screen.
+
+### You do not have to sit right
+
+SmartSpectra reads nothing while a face is too low, too high, to one side, too dark, or without room for the chest under it. In the first 14 sessions with a real person, those warnings stopped the pulse for 12 minutes. So the app does that work (`src/framing.js`):
+
+- It places each frame of the camera inside a taller one, so there is always room under the face. The empty part is gray: SmartSpectra looks at the whole frame, and with black around the picture it said "too dark" to a well lit face. SmartSpectra also returns the points of the face, and with them the app puts the face where it is read best.
+- If you slide on the chair, it follows you, half a pixel per frame. Faster, SmartSpectra takes it for movement and loses the pulse.
+- It never changes the colors of the picture, because your pulse is in them.
+- Any reading still has to pass the same checks: no clear pulse, no ride. In near darkness, when SmartSpectra is not sure, nothing pushes and the app asks for a lamp.
 
 ### Your blood, on your face
 
@@ -70,7 +80,7 @@ Only skin follows it, so your face appears by itself. The app does not look for 
 
 ### Two hearts
 
-After the first lap, the game opens three rounds (`src/renderer/two-hearts.js`).
+Every lap has two rounds: one by ear in the artery (`src/renderer/two-hearts.js`) and one by breath in the lungs (`src/renderer/lungs.js`). In the round by ear:
 
 - One light flashes with your pushes. The other flashes with the recorded rhythm of a real person, played 6% to 20% faster or slower than you.
 - Both lights look the same. The blood moves at a steady speed, and the numbers are hidden, so only the rhythm can tell you.
@@ -79,15 +89,22 @@ After the first lap, the game opens three rounds (`src/renderer/two-hearts.js`).
 - The result always says what luck alone would give. The first person to play got 10 of 11 by ear.
 - In a replay and on the web page you cannot feel the heart, so you hear it.
 
-`npm test` checks all this with a pretend heart whose true beats are known, including the rhythms of five real people, and against the 18 recorded people. No camera or key needed.
+In the lungs the sound cannot help you. A heart speeds up when you breathe in and slows down when you breathe out ([why](https://www.vumc.org/autonomic-dysfunction-center/sinus-arrhythmia)). Breathe slowly with the words:
+
+- The blue line is your breath, from the movement of your chest, less than 0.1 seconds late. The walls of the lungs open and close with it.
+- Each gold line is a heart: higher is faster. Both show heartbeats that the camera measured, never predicted ones. Only yours follows your breath. The other one is a real person at rest.
+- You can answer after one whole breath, once your line fits your breath clearly better than the other one. If one breath is not enough, the round asks for another, so it is never a guess.
+- The answer says how much your heart changed, only when the change is clear. If your pulse is lost, the round waits for it.
+
+`npm test` checks all this with a pretend heart whose true beats are known, a pretend SmartSpectra that refuses bad places, the rhythms of five real people, and the 18 recorded people. No camera or key needed.
 
 The web page lives in `docs/`, made from the app's own code with `npm run web`. On a slow graphics card, the app and the page draw a lighter picture by themselves.
 
 ## Consent and data
 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
-- Video is processed on your computer. This app does not save it or send it. The camera runs in Electron's main process. The window gets numbers and, only while it shows you, a small picture that is drawn and forgotten. Until the first pulse it also gets the average color of 80 by 60 parts of the picture, kept for 14 seconds in memory to find the glow.
-- Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, camera speed, camera warnings, pushes, test keys, your answers in the game, how clear the glow was, and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
+- Video is processed on your computer. This app does not save it or send it. A hidden window opens the camera and hands each frame to the main process, which places it and gives it to SmartSpectra. The window you see gets numbers and, only while it shows you, a small picture that is drawn and forgotten. Until the first pulse it also gets the average color of 80 by 60 parts of the picture, kept for 14 seconds in memory to find the glow.
+- Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, breath, camera speed, camera warnings, how bright your face was, where the picture was placed, pushes, test keys, your answers in the game, how clear the glow was, and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
 - The web page is the same window without a camera. Its one real ride was shared on purpose by the person who made it: pulse, confidence and pulse wave, with no date, name or image.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 

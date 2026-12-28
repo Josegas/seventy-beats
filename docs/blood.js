@@ -82,8 +82,9 @@ export class Blood {
     }).reduce((best, f) => f.soft[f.top] > best.soft[best.top] ? f : best);
     this.tried = this.describe(found);
     // In doubt, show nothing. On 18 recorded people these limits showed 14 glows, all of them on the face (see RESULTS.md)
-    const { strength, chance, parts } = this.tried;
-    this.map = strength > 1.3 && strength > 1.5 * chance && parts >= 25 ? this.tried : null;
+    // Blood changes the color of a face by about 1%. A change of 3% or more is the light or the camera
+    const { strength, chance, parts, percent } = this.tried;
+    this.map = strength > 1.3 && strength > 1.5 * chance && parts >= 25 && percent < 3 ? this.tried : null;
     if (this.map) this.frames = [];
     return this.map;
   }

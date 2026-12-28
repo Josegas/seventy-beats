@@ -32,7 +32,7 @@ const mean = list => list.reduce((x, y) => x + y, 0) / list.length;
 // Counts the pushes and times each lap
 export class Lap {
   constructor() { this.clear(); }
-  clear() { this.pushes = 0; this.last = -Infinity; this.gaps = []; this.times = []; this.doneAt = -Infinity; }
+  clear() { this.pushes = 0; this.last = -Infinity; this.gaps = []; this.times = []; this.doneAt = -Infinity; this.cut = false; }
   // t: seconds. True when this push completes a lap.
   push(t) {
     if (this.beat === BEATS) this.gaps = [];
@@ -40,10 +40,12 @@ export class Lap {
     this.last = t;
     this.pushes++;
     if (this.beat !== BEATS) return false;
+    if (this.cut) { this.cut = false; return false; } // a part of this lap was skipped, so it does not count
     this.times.push(this.gaps.length ? BEATS * mean(this.gaps) : null);
     this.doneAt = t;
     return true;
   }
+  jump(beat) { this.pushes = this.pushes - this.beat + beat; this.cut = true; }
   // From 1 to 70. 0 before the first push
   get beat() { return this.pushes ? (this.pushes - 1) % BEATS + 1 : 0; }
 }

@@ -9,13 +9,12 @@ const LONGEST = 26;   // your beats before the round closes without an answer
 const PATIENCE = 1.5; // seconds with an unclear pulse before the round is cancelled
 export const REVEAL = 4.5; // seconds
 const FIRST = 12, REST = 5; // pushes before the first round, and between rounds
-export const ROUNDS = 3; // in a normal ride. The G key plays without an end
 
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const gaps = times => times.slice(1).map((t, i) => t - times[i]);
 const smooth = x => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 // One beat of light: up in 0.04 s, then it fades. The same for both hearts.
-const flash = since => since < 0 ? 0 : Math.min(1, since / .04) * Math.exp(-Math.max(0, since - .04) / .15);
+export const flash = since => since < 0 ? 0 : Math.min(1, since / .04) * Math.exp(-Math.max(0, since - .04) / .15);
 
 export class TwoHearts {
   constructor(random = Math.random) { this.random = random; this.clear(); }

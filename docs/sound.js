@@ -1,4 +1,6 @@
 // All sound is made in code. One heartbeat is two low thumps; the blood is soft filtered noise.
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24]; // notes that sound well together, two octaves
+
 export class HeartSound {
   constructor(c = new AudioContext({ latencyHint: 'interactive' })) {
     this.c = c;
@@ -14,6 +16,11 @@ export class HeartSound {
     this.blood = new GainNode(c, { gain: 0 });
     noise.connect(this.tone).connect(soften).connect(this.blood).connect(this.out);
     noise.start();
+
+    // The breath of the lungs, to follow with closed eyes
+    this.wind = new BiquadFilterNode(c, { type: 'bandpass', frequency: 500, Q: .8 });
+    this.breath = new GainNode(c, { gain: 0 });
+    noise.connect(this.wind).connect(this.breath).connect(this.out);
   }
 
   // A browser keeps sound off until the first click
@@ -42,6 +49,23 @@ export class HeartSound {
     if (lift > .05) this.thump(now, 190, 95, .45 * lift);
     if (knock) this.thump(now, 520, 260, .4);
     this.thump(now + Math.min(.32, Math.max(.18, .38 * period)), 118, 64, .5);
+  }
+
+  // One heartbeat in the lungs: a soft note in the ear of its side, higher when that heart is faster.
+  // side: -1 left, 1 right. height: from -1, its slowest, to 1, its fastest
+  note(side, height) {
+    const c = this.c, now = c.currentTime, step = SCALE[Math.round((Math.min(1.2, Math.max(-1.2, height)) + 1.2) / 2.4 * (SCALE.length - 1))], pitch = 220 * 2 ** (step / 12);
+    const g = new GainNode(c, { gain: 0 }), ear = new StereoPannerNode(c, { pan: .85 * side });
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.3, now + .008); g.gain.setTargetAtTime(0, now + .02, .16);
+    g.connect(ear).connect(this.out);
+    for (const [times, level] of [[1, 1], [2, .28]]) { const o = new OscillatorNode(c, { frequency: pitch * times }), part = new GainNode(c, { gain: level }); o.connect(part).connect(g); o.start(now); o.stop(now + 1.2); }
+  }
+
+  // level: how full the lungs are, from 0 to 1. moving: how fast the air moves, from 0 to 1. Air that goes in sounds higher
+  air(level, moving, inward) {
+    const now = this.c.currentTime;
+    this.breath.gain.setTargetAtTime(.34 * moving, now, .08);
+    this.wind.frequency.setTargetAtTime((inward ? 620 : 420) + 520 * level, now, .08);
   }
 
   // speed: blood speed from HeartMotion.v(), from about 0.3 at rest to 90 at the top of a push

@@ -37,6 +37,12 @@ test('without blood in the picture nothing glows', () => {
   for (let seed = 1; seed <= 6; seed++) assert.equal(watch({ change: 0, seed }).learn(), null);
 });
 
+test('a change that is too big for blood does not glow', () => {
+  const blood = watch({ change: .06 });
+  assert.equal(blood.learn(), null);
+  assert.ok(blood.tried.percent > 3);
+});
+
 test('something that beats the other way, or outside of the middle, is not a face', () => {
   assert.equal(watch({ change: -.003 }).learn(), null);
   assert.equal(watch({ change: 0, extra: (x, y, t) => x > 68 && y < 20 ? -.02 * pulse(t) : 0 }).learn(), null);

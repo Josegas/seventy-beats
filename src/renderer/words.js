@@ -19,9 +19,11 @@ export const VALIDATION = {
 };
 
 const PROBLEMS = {
-  'no-key': 'There is no Presage key yet. Copy .env.example to .env, paste your key there, and try again.',
+  'no-key': 'Paste your Presage key first. Or try the simulated heart, which needs no key.',
+  'bad-key': 'That does not look like a key. Copy it again, whole and without spaces.',
   'no-camera': 'No camera found. Connect one and try again.',
-  2: 'Presage did not accept the key. Check the .env file.',
+  'not-allowed': 'This computer did not let the app use the camera. Allow it in the system settings and try again.',
+  2: 'Presage did not accept the key. Paste it again.',
   4: 'This Presage key has no credits left.',
   5: 'No connection to Presage. It needs the internet to check the key.',
   6: 'Presage’s server is not answering. Try again in a few minutes.',

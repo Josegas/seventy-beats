@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { Ride, scoreWords, JUMPED } from '../src/renderer/ride.js';
+import { Ride, scoreWords, JUMPED, UNSURE, DIM } from '../src/renderer/ride.js';
 import { Replay } from '../src/renderer/replay.js';
 import { pretendPackets } from './pretend-heart.mjs';
 const { Recording } = createRequire(import.meta.url)('../src/sessions.js');
@@ -10,10 +10,11 @@ const { Recording } = createRequire(import.meta.url)('../src/sessions.js');
 const EPOCH = 1_790_000_000; // the app works with seconds since 1970
 
 // Plays packets into a Ride like the app does.
-function play({ seconds = 60, checks = [[2, 0]], ...options } = {}) {
+function play({ seconds = 60, checks = [[2, 0]], light = 100, ...options } = {}) {
   const { beats, packets } = pretendPackets({ seconds, ...options });
   const ride = new Ride(), recording = new Recording(EPOCH), pushes = [], captions = [];
   ride.clear(EPOCH);
+  ride.take({ type: 'camera', fps: 30, light }, EPOCH);
   const queue = [...packets], codes = [...checks], shift = list => list.map(m => ({ ...m, t: EPOCH + m.t }));
   for (let t = 0; t < seconds; t += 1 / 72) {
     const now = EPOCH + t;
@@ -42,6 +43,21 @@ test('a doubtful pulse never claims to be the heartbeat', () => {
   assert.ok(r.captions.every(c => c.words !== 'Every push is your heartbeat.'));
   assert.equal(r.says(r.pushes[0] + 5), 'Following your pulse rate.');
   assert.match(scoreWords(r.ride.score()), /^No clear heartbeat to score this time\. \d+ more only followed your pulse rate\.$/);
+});
+
+test('almost dark: a reading that SmartSpectra is not sure of pushes nothing, and it asks for a lamp', () => {
+  const dark = play({ noise: 1.5, confidence: 30, light: 12 });
+  assert.deepEqual(dark.pushes, []);
+  assert.equal(dark.says(30), UNSURE);
+  assert.ok(play({ noise: 1.5, confidence: 30 }).pushes.length > 20, 'in good light this rule must change nothing');
+  const weak = play({ light: 12 });
+  assert.equal(weak.says(9), DIM, 'the time to bring a lamp is the wait');
+  assert.ok(weak.pushes.length > 40, 'a sure reading rides, also in weak light');
+  // Two better readings between bad ones are not enough to start
+  const ride = new Ride(), sure = [28, 45, 60, 62, 30, 25];
+  ride.clear(EPOCH);
+  ride.take({ type: 'camera', fps: 30, light: 12 }, EPOCH);
+  sure.forEach((confidence, i) => { ride.take({ type: 'pulse', now: EPOCH + i, rate: [{ t: EPOCH + i, v: 80, confidence }], wave: [] }, EPOCH + i); assert.ok(ride.reading.unsure, `believed after reading ${i + 1}`); });
 });
 
 test('a clear pulse is not enough: it claims a push only after 4 of its own have landed', () => {
@@ -118,9 +134,15 @@ test('a camera that keeps changing its mind does not make the words flicker', ()
   captions.slice(1, -1).forEach((c, i) => assert.ok(captions[i + 2].t - c.t > 1.95, `"${c.words}" for ${(captions[i + 2].t - c.t).toFixed(2)} s`));
 });
 
+test('a bad place is told only when the app could not solve it in about two seconds', () => {
+  const short = play({ gone: () => true, checks: [[2, 7], [2.9, 16], [3.4, 0]] }), long = play({ gone: () => true, checks: [[2, 7], [9, 0]] });
+  assert.ok(!short.captions.some(c => /Move back|Too low/.test(c.words)), 'told something that was already solved');
+  assert.equal(long.says(5), 'Move back. Your head and shoulders must both fit.');
+});
+
 test('a slip of 0.04 s during the ride is told, because the pulse starts over', () => {
-  const r = play({ checks: [[2, 0], [30, 7], [30.04, 0]], gone: t => t > 30 && t < 42 });
-  assert.equal(r.says(31), 'Move back. Your head and shoulders must both fit.');
+  const r = play({ checks: [[2, 0], [30, 12], [30.04, 0]], gone: t => t > 30 && t < 42 });
+  assert.equal(r.says(31), 'Hold still for a moment.');
   for (const t of [35, 38, 41]) assert.equal(r.says(t), 'Hold still. Finding your heart…', `at ${t} s`);
   assert.ok(r.pushes.some(t => t > 42 && t < 50), 'never came back');
 });

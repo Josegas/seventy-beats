@@ -15,6 +15,7 @@
 </head>
 <body class="ask">
 <div id="stage"></div>
+<canvas id="air" aria-hidden="true"></canvas>
 
 <main id="ask">
   <p id="result" role="status" hidden></p>
@@ -33,6 +34,7 @@
     <button id="simulate">Try a simulated heart</button>
     <a class="button" href="https://github.com/Josegas/seventy-beats">Get the app</a>
   </div>
+  <label><input type="checkbox" id="gentle"> Gentle ride: no jolts, for people who get motion sick</label>
   <p class="tip">Better with sound. You move fast through a tunnel, with a pulse of light on every beat.</p>
 </main>
 
@@ -40,10 +42,11 @@
 <figure id="mirror">
   <canvas width="320" height="240" role="img" aria-label="Your camera picture"></canvas>
   <canvas id="glow" width="80" height="60" aria-hidden="true"></canvas>
-  <!-- Where to sit: far enough for the whole head and the shoulders -->
-  <svg viewBox="0 0 320 240" aria-hidden="true"><ellipse cx="160" cy="82" rx="33" ry="43"/><path d="M144 121V137C144 149 86 146 76 179V240M176 121V137C176 149 234 146 244 179V240"/></svg>
-  <!-- Fills while everything is fine. The first pulse needs that long in a row -->
-  <progress id="steady" max="15" value="0" aria-label="Seconds in a good position"></progress>
+  <!-- The breath is seen from the first seconds, long before the pulse -->
+  <canvas id="breath" width="640" height="76" role="img" aria-label="Your breath, from the movement of your chest"></canvas>
+  <!-- The ring finds the face by itself. It closes while everything is fine: the first pulse needs about 15 seconds in a row.
+       The outline shows where to sit, only when the app could not solve it -->
+  <svg viewBox="0 0 320 240" aria-hidden="true"><path id="outline" d="M160 39A33 43 0 1 1 159.9 39M144 121V137C144 149 86 146 76 179V240M176 121V137C176 149 234 146 244 179V240"/><ellipse class="ring"/><ellipse class="ring" id="ring" pathLength="15"/></svg>
 </figure>
 <section id="lap">
   <h2 id="place"></h2>
@@ -59,8 +62,9 @@
   <small>Picture and sound are off, so they cannot guide you. If you can, also click or press Space on every beat.</small>
 </section>
 <section id="two">
+  <p id="breathe" role="status"></p>
   <h2 id="two-title" role="status"></h2>
-  <p id="two-line"></p>
+  <p id="two-line" role="status"></p>
   <div id="two-picks"><button value="-1">← This one</button><button value="1">This one →</button></div>
 </section>
 <section id="pulse">

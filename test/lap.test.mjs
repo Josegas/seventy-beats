@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HeartMotion } from '../src/renderer/scene.js';
-import { Lap, BEATS, PLACES, placeAt, lookAt, lapWords, lapsWords } from '../src/renderer/lap.js';
+import { Lap, BEATS, STEP, PLACES, placeAt, lookAt, lapWords, lapsWords } from '../src/renderer/lap.js';
 
 test('each heartbeat takes you one step of the lap, slow, fast or uneven', () => {
   const paces = { slow: () => 60 / 45, rest: () => 60 / 70, fast: () => 60 / 110, uneven: i => .85 + .12 * Math.sin(i / 1.7) + .05 * Math.sin(i * 5) };
@@ -56,7 +56,7 @@ test('the places come in the order blood visits them, and the lap closes without
   }
 });
 
-test('while two hearts beat, nothing in the motion gives your beat away, and the lap keeps its place', () => {
+test('while two hearts beat, nothing in the motion gives your beat away, and the lap waits', () => {
   const motion = new HeartMotion(), gap = 60 / 72;
   let t = 1, n = 0;
   const beat = () => { motion.beat(t); n++; t += gap; };
@@ -65,7 +65,41 @@ test('while two hearts beat, nothing in the motion gives your beat away, and the
   const seen = [];
   for (let i = 0; i < 16; i++) { beat(); if (i > 1) for (let u = 0; u < gap; u += .02) { const s = motion.state(t - gap + u); seen.push([motion.v(t - gap + u), s.base, s.k, s.ahead, s.home, Math.max(...s.amps)]); } }
   for (let k = 0; k < 6; k++) { const all = seen.map(s => s[k]); assert.ok(Math.max(...all) - Math.min(...all) < .02 * (k ? 1 : 36), `value ${k} follows the beat`); }
+  const place = motion.lapAt(t), start = motion.state(t).start;
+  assert.ok(place < 11, 'the lap went on during the round');
+  assert.ok(Math.abs((motion.state(t).camS - start) / STEP - place) < .01, 'the walls and the count say different places');
   motion.glide(false, t);
+  assert.ok(Math.abs(motion.lapAt(t) - place) < .1, 'the place jumped at the end');
   for (let i = 0; i < 6; i++) beat();
-  assert.ok(Math.abs(motion.lapAt(t) - n) < .5, `${motion.lapAt(t).toFixed(2)} steps after ${n} beats`);
+  assert.ok(Math.abs(motion.lapAt(t) - (n - 16)) < .5, `${motion.lapAt(t).toFixed(2)} steps after ${n - 16} beats that count`);
+});
+
+test('the way to the lungs: the place changes in the dark, and that lap does not count as one', () => {
+  const motion = new HeartMotion(), lap = new Lap(), gap = 60 / 72;
+  let t = 1;
+  const beat = () => { motion.beat(t); lap.push(t); t += gap; };
+  for (let i = 0; i < 5; i++) { beat(); motion.state(t); }
+  const now = t; motion.jump(58, now); lap.jump(58);
+  const light = u => motion.state(now + u).f;
+  assert.deepEqual([light(.1) > .7, light(.6), light(1.3) > .9], [true, 0, true]);
+  t = now + 1.4;
+  assert.ok(Math.abs(motion.lapAt(t) - 58) < 1.5);
+  assert.equal(placeAt(motion.lapAt(t)).name, 'Lungs');
+  while (lap.beat < BEATS) { beat(); motion.state(t); }
+  assert.deepEqual([lap.times, lap.doneAt], [[], -Infinity]);
+  for (let i = 0; i < BEATS; i++) beat();
+  assert.equal(lap.times.length, 1);
+});
+
+test('a gentle ride goes the same way without jolts', () => {
+  const run = gentle => {
+    const motion = new HeartMotion(), gap = 60 / 72; motion.gentle = gentle;
+    let t = 1; const speeds = [], kicks = [];
+    for (let i = 0; i < 70; i++) { motion.beat(t); for (let u = 0; u < gap; u += .02) if (i > 5) { speeds.push(motion.v(t + u)); kicks.push(motion.state(t + u).k); } t += gap; }
+    return { lap: motion.lapAt(t), top: Math.max(...speeds) / (speeds.reduce((a, b) => a + b) / speeds.length), kick: Math.max(...kicks) };
+  };
+  const usual = run(false), gentle = run(true);
+  assert.ok(Math.abs(gentle.lap - 70) < 1.5, gentle.lap);
+  assert.ok(usual.top > 2 && gentle.top < 1.25, `${usual.top.toFixed(1)} and ${gentle.top.toFixed(2)} times the average speed`);
+  assert.ok(gentle.kick < .2 * usual.kick);
 });

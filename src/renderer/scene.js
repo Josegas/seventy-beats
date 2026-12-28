@@ -9,12 +9,12 @@ import {BEATS, STEP, lookAt} from './lap.js';
 const R0=12, LEN=250, NCELL=760;
 const common=`
 #define PI 3.14159265
-uniform float uCam,uTime,uLift; // uLift: 0 with a calm pulse, 1 with a fast one
+uniform float uCam,uTime,uLift,uAir; // uLift: 0 with a calm pulse, 1 with a fast one. uAir: how far the lungs are open
 #define FOGC vec3(.022,.0016,.0028)
  uniform float uStart; uniform sampler2D uLook; // where the lap began, and what each point of it looks like
 // x: width, y: oxygen, z: capillary, w: lungs. Only the heart is wider than 1.3
 float cords(float s,float a){ float x=sin(a*5.+2.2*sin(s*.035)+1.1*sin(s*.081+a*2.)); return 1.-x*x; }
-vec4 look(float s){ return texture2D(uLook,vec2((s-uStart)/${(BEATS*STEP).toFixed(1)},.5)); }
+vec4 look(float s){ vec4 k=texture2D(uLook,vec2((s-uStart)/${(BEATS*STEP).toFixed(1)},.5)); k.x*=1.+uAir*k.w; return k; }
  uniform vec4 uPulse; uniform vec4 uAmp; uniform vec3 uAtom; uniform vec3 uCamPos;
 vec3 path(float s){ return vec3(9.*sin(s*.0210)+5.*sin(s*.0370+1.3), 7.*sin(s*.0170+.7)+4.*sin(s*.0430), -s); }
 void frame(float s,out vec3 T,out vec3 N,out vec3 B){ T=normalize(path(s+.5)-path(s-.5)); N=normalize(cross(T,vec3(0.,1.,0.))); B=cross(N,T); }
@@ -51,7 +51,7 @@ void main(){ vec3 V=normalize(uCamPos-vP); vec3 N=normalize(vN); if(dot(N,V)<0.)
  vec4 k=look(s); float low=1.-k.y; col=mix(col,col*vec3(.42,.50,1.35)+vec3(.012,.001,.007)*L,low*(1.-k.w)*(1.-k.z));
  float h=smoothstep(1.25,1.45,k.x); if(h>.01){ float c1=cords(s,a); col=mix(col,(col*1.25+vec3(.20,.022,.016)*L)*(.30+1.15*c1*c1)+hot*fr*c1*L*.16,h); }
  if(k.z>.01){ float thin=.5+.5*fbm(vec2(s*.12,a*2.)); col=mix(col,vec3(.52,.16,.085)*(.30+.9*L)*thin*(.55+.6*fr)+hot*.10*(1.-edge)*L,k.z*.8); }
- if(k.w>.01){ vec3 w=cells(vec2(s*.085,a/(2.*PI)*8.),8.); float sac=smoothstep(.02,.42,w.y-w.x), glow=1.-smoothstep(0.,.75,w.x); vec3 air=mix(vec3(.50,.07,.06),mix(vec3(.20,.40,.52),vec3(.62,.86,.95),glow),sac); col=mix(col,air*(.16+.95*L)*(.55+.45*w.z)*(.65+.5*nv),k.w*.9); }
+ if(k.w>.01){ vec3 w=cells(vec2(s*.085,a/(2.*PI)*8.),8.); float sac=smoothstep(.02,.42,w.y-w.x), glow=1.-smoothstep(0.,.75,w.x); vec3 air=mix(vec3(.50,.07,.06),mix(vec3(.20,.40,.52),vec3(.62,.86,.95),glow),sac); col=mix(col,air*(.16+.95*L)*(1.+1.6*uAir)*(.55+.45*w.z)*(.65+.5*nv),k.w*.9); }
  vec3 A=uAtom-vP; float d=length(A); A/=d; float at=1./(1.+.030*d*d); col+=vec3(1.,.50,.12)*(.20*max(dot(Nb,A),0.)*at); col+=vec3(1.,.55,.16)*pow(max(dot(reflect(-A,Nb),V),0.),20.)*at*.55;
  vec3 F=normalize(path(uCam+90.)-vP); col+=vec3(1.,.22,.11)*pow(max(dot(reflect(-F,Nb),V),0.),26.)*.20*L;
  float fog=1.-exp(-D*.0155); col=mix(col,FOGC*(.8+7.*L*L),fog); gl_FragColor=vec4(col,out_of_focus()); }`;
@@ -87,7 +87,7 @@ export const QUALITY=[{pixels:2.08e6},{pixels:1.3e6,light:true},{pixels:.8e6,lig
 export function createScene({width=1280,height=720,parent=document.body,fastCard=false}={}){ const W=width,H=height;
   const renderer=more=>new THREE.WebGLRenderer({antialias:false,depth:false,alpha:false,...more}); let r; if(fastCard)try{r=renderer({powerPreference:'high-performance'});}catch{/* the usual card, then */} r??=renderer(); r.setSize(W,H,false); r.setPixelRatio(1); parent.appendChild(r.domElement);
   const sc=new THREE.Scene(); sc.background=new THREE.Color(.012,.001,.002); const cam=new THREE.PerspectiveCamera(66,16/9,.1,400);
-  const U={uCam:{value:0},uTime:{value:0},uPulse:{value:new THREE.Vector4()},uAmp:{value:new THREE.Vector4()},uAtom:{value:new THREE.Vector3()},uCamPos:{value:new THREE.Vector3()},uFlow:{value:0},uBase:{value:.5},uStart:{value:30},uLift:{value:0},uFocus:{value:17},uLook:{value:lookTexture()}}; [U.uNoise,U.uSpots]=noiseTextures().map(value=>({value}));
+  const U={uCam:{value:0},uTime:{value:0},uPulse:{value:new THREE.Vector4()},uAmp:{value:new THREE.Vector4()},uAtom:{value:new THREE.Vector3()},uCamPos:{value:new THREE.Vector3()},uFlow:{value:0},uBase:{value:.5},uStart:{value:30},uLift:{value:0},uAir:{value:0},uFocus:{value:17},uLook:{value:lookTexture()}}; [U.uNoise,U.uSpots]=noiseTextures().map(value=>({value}));
   const walls=[new THREE.PlaneGeometry(1,1,460,150),new THREE.PlaneGeometry(1,1,230,75)]; const wall=new THREE.Mesh(walls[0],new THREE.ShaderMaterial({vertexShader:wallV,fragmentShader:wallF,uniforms:U,side:THREE.DoubleSide})); wall.frustumCulled=false; sc.add(wall);
   // real red cell profile, Evans and Fung 1972
   const f=x=>2*Math.sqrt(Math.max(0,1-4*x*x))*(.0518+2.0026*x*x-4.491*x*x*x*x);
@@ -126,12 +126,16 @@ export function createScene({width=1280,height=720,parent=document.body,fastCard
   fit(W,H);
   // Two lights, one on each side: the same size and the same beat of light, so only the rhythm tells them apart.
   // The light on the walls stands between both and leans to the brighter one.
-  const right=new THREE.Vector3(), two=(l,at,ra)=>{ halo2.visible=core2.visible=!!l; for(const m of [halo,core,halo2,core2])m.material.depthTest=!l; if(!l)return; // both shine through the cells: a hidden light would be unfair
-    right.set(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(6*Math.max(.62,ra)*l.apart*l.side);
+  const right=new THREE.Vector3(), up=new THREE.Vector3(), spot=new THREE.Vector3(), CLIMB=2.7;
+  // Where the two lights are on the screen, from 0 to 1 across and down, and how far one step up goes. For the lines behind them.
+  const spots=[{x:0,y:0,up:0},{x:0,y:0,up:0}], see=(i,h)=>{ const s=spots[i]; spot.copy(h.position).project(cam); s.x=(spot.x+1)/2; s.y=(1-spot.y)/2; spot.copy(h.position).add(up).project(cam); s.up=s.y-(1-spot.y)/2; };
+  const two=(l,at,ra)=>{ halo2.visible=core2.visible=!!l; for(const m of [halo,core,halo2,core2])m.material.depthTest=!l; if(!l)return; // both shine through the cells: a hidden light would be unfair
+    right.set(1,0,0).applyQuaternion(cam.quaternion).multiplyScalar(6*Math.max(.62,ra)*l.apart*l.side); up.set(0,1,0).applyQuaternion(cam.quaternion).multiplyScalar(CLIMB*ra);
     const calm=1-l.apart, light=(h,c,sign,b,shown)=>{ h.position.copy(at).addScaledVector(right,sign); c.position.copy(h.position); h.scale.setScalar((7+13*b+7*calm*shown)*(.45+.55*ra)); h.material.opacity=(.3+1.1*b+.4*calm)*shown; c.scale.setScalar(1.9+2.3*b); c.material.opacity=(.5+.5*b)*shown; };
-    light(halo,core,1,l.mine,1); light(halo2,core2,-1,l.other,l.shown); const a=.15+l.mine, b=(.15+l.other)*l.shown; U.uAtom.value.copy(at).addScaledVector(right,(a-b)/(a+b)); };
-  return {r,U,fin,halo,core,cam,fit,draw(o){ const {camS,flow,time,pulses,amps,base=.5,ahead=17,k=0,start=30,lift=0}=o; U.uLift.value=lift; bloom.strength=.42+.24*lift; const room=s=>Math.min(1,lookAt((s-start)/STEP).width), rc=room(camS), ra=room(camS+ahead); U.uStart.value=start; U.uCam.value=camS;U.uTime.value=time;U.uFlow.value=flow;U.uBase.value=base;U.uPulse.value.set(...pulses,0);U.uAmp.value.set(...amps,0);
-    const p=pathJS(camS),q=pathJS(camS+34),at=pathJS(camS+ahead); at.x+=(1.5*Math.sin(time*.7)+(o.dx||0))*ra;at.y+=(1.0*Math.sin(time*.9+1)-1.2)*ra; cam.position.copy(p).add(new THREE.Vector3(.8*Math.sin(time*.31),1.6+.5*Math.sin(time*.23),0).multiplyScalar(rc)); cam.up.set(Math.sin(.06*Math.sin(time*.17)),1,0); cam.lookAt(q); cam.fov=Math.atan(Math.tan(Math.PI*33/180)*Math.min(1.9,Math.max(1,1.6/cam.aspect)))*360/Math.PI+5*k+9*lift; // taller windows see more, up and down
+    light(halo,core,1,l.mine,1); light(halo2,core2,-1,l.other,l.shown); see(0,halo); see(1,halo2); if(l.up||l.otherUp)for(const [m,h] of [[halo,l.up],[core,l.up],[halo2,l.otherUp],[core2,l.otherUp]])m.position.addScaledVector(up,h); const a=.15+l.mine, b=(.15+l.other)*l.shown; U.uAtom.value.copy(at).addScaledVector(right,(a-b)/(a+b)); };
+  return {r,U,fin,halo,core,cam,fit,spots,draw(o){ const {camS,flow,time,pulses,amps,base=.5,ahead=17,k=0,start=30,lift=0,air=0}=o; U.uLift.value=lift; U.uAir.value=air; bloom.strength=.42+.24*lift; const room=s=>{const l=lookAt((s-start)/STEP); return Math.min(1,l.width*(1+air*l.lungs));}, rc=room(camS), ra=room(camS+ahead); U.uStart.value=start; U.uCam.value=camS;U.uTime.value=time;U.uFlow.value=flow;U.uBase.value=base;U.uPulse.value.set(...pulses,0);U.uAmp.value.set(...amps,0);
+    const p=pathJS(camS),q=pathJS(camS+34),at=pathJS(camS+ahead); const calm=1-(o.still??0); at.x+=1.5*Math.sin(time*.7)*calm*ra;at.y+=((1.0*Math.sin(time*.9+1)-1.2)*calm+.9*(1-calm))*ra; // the lights hang still while their lines are read
+    cam.position.copy(p).add(new THREE.Vector3(.8*Math.sin(time*.31),1.6+.5*Math.sin(time*.23),0).multiplyScalar(rc)); cam.up.set(Math.sin(.06*Math.sin(time*.17)),1,0); cam.lookAt(q); cam.fov=Math.atan(Math.tan(Math.PI*33/180)*Math.min(1.9,Math.max(1,1.6/cam.aspect)))*360/Math.PI+5*k+9*lift; // taller windows see more, up and down
      cam.updateProjectionMatrix(); U.uCamPos.value.copy(cam.position);U.uAtom.value.copy(at);U.uFocus.value=cam.position.distanceTo(at); halo.position.copy(at);core.position.copy(at); halo.material.opacity=.75+.6*k; halo.scale.setScalar(17*(.45+.55*ra)); core.scale.setScalar(3.1); core.material.opacity=1; two(o.two,at,ra); fin.uniforms.t.value=time%10; fin.uniforms.k.value=k; fin.uniforms.f.value=o.f??1; fin.uniforms.home.value=o.home??0; r.setRenderTarget(rt); r.render(sc,cam); step(shrink,small); step(blur,rough); step(smooth,soft); bloom.render(r,null,soft); step(fin,null); }};
 }
 
@@ -142,17 +146,24 @@ const rest=u=>(1+u/SHARP)*Math.exp(-u/SHARP); // the part of a push still to com
 // Call beat() every time the heart beats. The light is always the same; the size of the push is corrected a little,
 // so that each heartbeat takes you exactly one step of the lap, fast or slow.
 export class HeartMotion{ constructor(){this.b=[];this.dt=1/240;this.t=0;this.s=0;this.S=[0];this.restart();}
-  restart(){this.n=0;this.lift=0;this.zero=0;this.homeAt=-9;this.glides=[{t:-9,on:0,pace:.86}];} // the lap starts where you are
+  restart(){this.gentle=false;this.n=0;this.lift=0;this.zero=0;this.held=null;this.jumpTo=null;this.jumpAt=-9;this.homeAt=-9;this.glides=[{t:-9,on:0,pace:.86}];} // the lap starts where you are
   // While two hearts beat, the blood moves at your average speed without a push: the ride must not tell which light is you.
-  glide(on,t,pace=.86){this.advance(t);this.glides.push({t,on:+on,pace});if(this.glides.length>4)this.glides.shift();}
+  glide(on,t,pace=.86){this.hold(on,t);this.glides.push({t,on:+on,pace});if(this.glides.length>4)this.glides.shift();}
+  // The lap waits: the place where you are comes along with you until you let it go.
+  hold(on,t){const here=this.advance(t);if(on)this.held??=here;else if(this.held!==null){this.zero+=here-this.held;this.held=null;}}
   gliding(t){const i=this.glides.findLastIndex(g=>g.t<=t),g=this.glides[Math.max(0,i)],x=Math.min(1,Math.max(0,(t-g.t)/(g.on?1.1:.12)));return {k:g.on?x*x*(3-2*x):1-x,pace:g.on?g.pace:this.glides[Math.max(0,i-1)].pace};}
-  beat(t){const here=this.advance(t),last=this.b.at(-1),gap=last?Math.min(1.5,t-last.t):.86; if(!this.n)this.zero=here; this.n++;
+  beat(t){const here=this.advance(t),last=this.b.at(-1),gap=last?Math.min(1.5,t-last.t):.86; if(this.held!==null){this.b.push({t,d:1}); while(this.b.length>8)this.b.shift(); return;} if(!this.n)this.zero=here; this.n++;
     const coming=last?REACH*last.d*rest(t-last.t):0; const d=(this.zero+STEP*this.n-here-coming-1.6*gap)/REACH; this.b.push({t,d:Math.min(1.25,Math.max(.75,d))}); while(this.b.length>8)this.b.shift(); if(this.n%BEATS===0)this.homeAt=t;}
   quiet(t){const l=this.b.length?this.b.at(-1).t:-9;return Math.exp(-Math.max(0,t-l-1.5)/1.2);} // 1 while the heart is heard, fades to 0 without beats
-  v(t){let v=.3+1.3*this.quiet(t);for(const b of this.b){const u=t-b.t;if(u>0&&u<1.6)v+=PUSH*b.d*kick(u,SHARP);} const g=this.gliding(t); return g.k?v+(STEP/g.pace-v)*g.k:v;}
+  // A gentle ride: the same way at the same average speed, without the jolt of every beat
+  gently(t){const [a,b]=this.b.slice(-2),pace=b?Math.min(1.5,Math.max(.4,b.t-a.t)):.86;return .3+(STEP/pace-.3)*this.quiet(t);}
+  v(t){if(this.gentle&&!this.gliding(t).k)return this.gently(t)*(this.held===null?Math.min(1.5,Math.max(.5,1+(this.zero+STEP*this.n-this.s)/(4*STEP))):1); let v=.3+1.3*this.quiet(t);for(const b of this.b){const u=t-b.t;if(u>0&&u<1.6)v+=PUSH*b.d*kick(u,SHARP);} const g=this.gliding(t); return g.k?v+(STEP/g.pace-v)*g.k:v;}
   advance(t){while(this.t<t){this.s+=this.v(this.t)*this.dt;this.t+=this.dt;this.S.push(this.s);}return this.S[Math.min(this.S.length-1,Math.round(t/this.dt))];}
-  lapAt(t){return this.n?(this.advance(t)-this.zero)/STEP:0;} // heartbeats of the lap already travelled, moving smoothly
-  state(t){const camS=30+this.advance(t); let base=this.b.length&&t>this.b[0].t?.045+.105*this.quiet(t):.045,k=0,ah=17;const pul=[],am=[];for(const b of this.b){const u=t-b.t;if(u<=0||u>2.2)continue;base+=.30*Math.exp(-u/.34)*Math.min(1,u/.05);k+=.95*kick(u,.085);ah+=4.2*kick(u,.17);pul.push(30+this.advance(b.t)-42+235*u);am.push(Math.max(0,1-u/1.1));}
-    const g=this.gliding(t).k; if(g){base+=(.27-base)*g;k*=1-g;ah+=(17.8-ah)*g;am.forEach((a,i)=>am[i]=a*(1-g));}
+  lapAt(t){const here=this.advance(t); return this.n?((this.held??here)-this.zero)/STEP:0;} // heartbeats of the lap already travelled, moving smoothly
+  // To another place of the lap. The picture goes dark for a moment, so the change is not seen.
+  jump(beat,t){this.jumpTo=beat;this.jumpAt=t;}
+  land(t){if(this.jumpTo===null||t<this.jumpAt+.6)return;const here=this.advance(t);this.n=this.jumpTo;this.zero=here-STEP*this.n;if(this.held!==null)this.held=here;this.jumpTo=null;}
+  state(t){this.land(t);const camS=30+this.advance(t),dark=Math.min(1,Math.max(0,Math.abs(t-this.jumpAt-.6)-.1)/.5); let base=this.b.length&&t>this.b[0].t?.045+.105*this.quiet(t):.045,k=0,ah=17;const pul=[],am=[];for(const b of this.b){const u=t-b.t;if(u<=0||u>2.2)continue;base+=.30*Math.exp(-u/.34)*Math.min(1,u/.05);k+=.95*kick(u,.085);ah+=4.2*kick(u,.17);pul.push(30+this.advance(b.t)-42+235*u);am.push(Math.max(0,1-u/1.1));}
+    if(this.gentle){k*=.12;ah=17+(ah-17)*.3;} const g=this.gliding(t).k; if(g){base+=(.27-base)*g;k*=1-g;ah+=(17.8-ah)*g;am.forEach((a,i)=>am[i]=a*(1-g));}
     while(pul.length>3){pul.shift();am.shift();}while(pul.length<3){pul.push(-999);am.push(0);} const h=t-this.homeAt;
-    return {camS,lift:this.lift,start:this.n?30+this.zero:camS,flow:camS,time:t+3,pulses:pul,amps:am,base,k:Math.min(1.2,k)*(1+.6*this.lift),ahead:ah,home:h>0&&!g?.9*Math.min(1,h/.12)*Math.exp(-Math.max(0,h-.12)/.55):0,f:Math.min(1,Math.max(0,(t-.15)/1.2))};}}
+    return {camS,lift:this.lift,start:this.n?30+this.zero+(this.held===null?0:camS-30-this.held):camS,flow:camS,time:t+3,pulses:pul,amps:am,base,k:Math.min(1.2,k)*(1+.6*this.lift),ahead:ah,home:h>0&&!g?.9*Math.min(1,h/.12)*Math.exp(-Math.max(0,h-.12)/.55):0,f:Math.min(1,Math.max(0,(t-.15)/1.2))*dark};}}

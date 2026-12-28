@@ -6,6 +6,8 @@ import { VALIDATION } from './words.js';
 
 const NO_FACE = 1;
 export const FINDING = 'Hold still. Finding your heart…';
+export const DIM = 'The light is weak. With a lamp in front of you I read you better.';
+export const UNSURE = 'Too dark to be sure of your pulse. Bring a lamp closer.';
 export const JUMPED = 'The pulse reading jumped, so I stopped. Hold still.';
 
 // The camera's wave peaks about 0.25 s after the moment you feel in your neck: a pulse takes about 0.2 s from its first
@@ -28,7 +30,7 @@ export class Ride {
     this.reading.clear(now);
     this.clock = new BeatClock({ lead: this.lead });
     this.first = null; this.last = -Infinity;
-    this.sure = false; this.sureAt = now; this.doubtAt = null;
+    this.sure = false; this.sureAt = now; this.doubtAt = null; this.breathing = false;
     this.forget();
   }
 
@@ -37,7 +39,7 @@ export class Ride {
 
   // Is this reading a jump above the usual pace?
   judge({ t, v, confidence }) {
-    const far = this.usual.length >= 5 && v - median(this.usual.map(r => r.v)) > JUMP;
+    const far = this.usual.length >= 5 && v - median(this.usual.map(r => r.v)) > (this.breathing ? 2 : 1) * JUMP; // slow breaths really move a pulse this much
     if (far && t - (this.jumpedAt ??= t) < PATIENCE) return;
     if (far) this.usual = [];
     this.jumpedAt = null;
@@ -62,7 +64,7 @@ export class Ride {
   tick(now) {
     const c = this.clock, r = this.reading;
     if (now - r.waveAt > 3 || now - r.rateAt > 5 || (r.code === NO_FACE && now - r.codeAt > .5)) { if (c.next !== null) c.drop(); this.forget(); return false; }
-    if (this.jumpedAt !== null) return false; // better no push than one that is not a heartbeat
+    if (this.jumpedAt !== null || r.unsure) return false; // better no push than one that is not a heartbeat
     // After a frozen window, skip the beats that were missed. Never play them in a burst.
     if (c.next !== null && now - c.next > .3) c.next += Math.ceil((now - c.next) / c.period) * c.period;
     // "Sure" takes 2 steady seconds to win and 1 to lose, so the text does not flicker
@@ -77,6 +79,12 @@ export class Ride {
   // The pushes can be felt from now on. Before this the app was showing something else
   begin(now) { this.first = now; }
 
+  // True while the camera sees each heartbeat. Slow breaths change the pace all the time, so this does not ask for a steady one
+  seeing(now) {
+    const c = this.clock, last = c.known.at(-1);
+    return this.jumpedAt === null && !this.reading.unsure && this.reading.code !== NO_FACE && now - this.reading.waveAt < 1.5 && c.confidence >= 50 && now - last < this.reading.delay + 2.2;
+  }
+
   // True while heartbeats are pushing
   riding(now) { return this.clock.next !== null && now - this.last < 3; }
 
@@ -84,7 +92,8 @@ export class Ride {
     const r = this.reading, words = VALIDATION[r.trouble(now)]?.[1];
     if (words) return words;
     if (this.jumpedAt !== null) return JUMPED;
-    if (!this.riding(now)) return Math.min(now - this.last, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : FINDING;
+    if (r.unsure) return r.lately.length > 2 ? UNSURE : DIM; // the first two readings say little
+    if (!this.riding(now)) return r.weak && r.steady(now) > 3 ? DIM : Math.min(now - this.last, r.steady(now)) > 25 ? 'No pulse yet. Put more light on your face.' : FINDING;
     if (now - this.first < 3) return '';
     if (!this.sure) return 'Following your pulse rate.';
     return now - Math.max(this.sureAt, this.first + 3) < 8 ? 'Every push is your heartbeat.' : '';

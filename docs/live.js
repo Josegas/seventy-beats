@@ -1,15 +1,19 @@
 // What the camera says right now. Only numbers arrive here, and nothing in this file makes a number up.
-const OK = 0, NO_SHOULDERS = 7, TOO_HIGH = 15;
+const OK = 0, TOO_DARK = 5, NO_SHOULDERS = 7, TOO_HIGH = 15;
+export const PLACE = new Set([3, 4, 7, 13, 14, 15, 16]); // the face is not where SmartSpectra wants it
+const WEAK = 30; // brightness of the face, from 0 to 255
+const CLEAR = 55, KEEP = 45; // confidence, from 0 to 100, of the last 5 readings together: to believe them, and to go on believing
 
 export class LiveReading {
   constructor() { this.clear(0); }
   clear(now) {
     this.started = now; this.fps = null; this.code = null; this.codeAt = now; this.codes = []; this.said = OK; this.saidAt = now; this.rate = null; this.rates = []; this.rateAt = -Infinity;
+    this.light = null; this.toldDark = null; this.lately = []; this.believed = false;
     this.wave = []; this.waveAt = -Infinity; this.delay = null; this.firstPulse = null; this.clockGap = null;
   }
   // now: seconds since 1970 on this window's clock, the same clock as the SDK timestamps
   take(message, now) {
-    if (message.type === 'camera') this.fps = message.fps;
+    if (message.type === 'camera') { this.fps = message.fps ?? this.fps; this.light = message.light ?? this.light; }
     if (message.type === 'validation' && message.code !== this.code) {
       this.code = message.code; this.codeAt = now;
       this.codes.push({ t: now, code: message.code });
@@ -17,6 +21,11 @@ export class LiveReading {
     }
     if (message.type !== 'pulse') return;
     this.clockGap = now - message.now;
+    if (message.rate.length) {
+      this.lately = [...this.lately, ...message.rate.map(r => r.confidence)].slice(-5);
+      const together = this.lately.reduce((a, b) => a + b) / this.lately.length;
+      this.believed = this.believed ? together >= KEEP : this.lately.length > 2 && together >= CLEAR;
+    }
     this.rates.push(...message.rate.map(r => ({ ...r, at: now })));
     while (this.rates[0]?.at < now - 1.2) this.rates.shift();
     if (message.rate.length) { this.rate = message.rate.at(-1); this.rateAt = now; this.firstPulse ??= now - this.started; }
@@ -35,6 +44,13 @@ export class LiveReading {
   // Seconds since the last trouble. SmartSpectra starts over after any slip: one of 0.04 s cost 12 s in a real ride.
   steady(now) { return this.code === OK ? now - this.codeAt : 0; }
 
+  get weak() { return this.light !== null && this.light < WEAK; }
+  // Little light, or SmartSpectra said "too dark" a moment ago: it may read, but not so well
+  dim(now) { return this.weak || this.toldDark !== null && now - this.toldDark < 20; }
+
+  // Almost dark, and SmartSpectra is not sure. With a tenth of the light it said 75 to 102 for a heart at 73, so these are not believed
+  get unsure() { return this.weak && this.lately.length > 0 && !this.believed; }
+
   // Seconds that each kind of trouble lasted, looking back this far
   troubles(now, back) {
     const time = new Map();
@@ -49,10 +65,12 @@ export class LiveReading {
   // most common one of the last 2 seconds and keeps it for 2 more, or nobody could read it.
   trouble(now) {
     if (now - this.saidAt < 2) return this.said;
-    let worst = [...this.troubles(now, 2)].sort((a, b) => b[1] - a[1])[0]?.[0] ?? OK;
+    // The app solves a bad place by itself, in about one second (see framing.js). People hear about it only when that failed
+    const recent = [...this.troubles(now, 2)], misplaced = recent.reduce((sum, [code, lasted]) => sum + PLACE.has(code) * lasted, 0);
+    let worst = recent.filter(([code]) => misplaced > 1.7 || !PLACE.has(code)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? OK;
     // Too high and no shoulders, one after the other: the person is too close. Only moving back solves both.
     if (worst === TOO_HIGH && this.troubles(now, 10).has(NO_SHOULDERS)) worst = NO_SHOULDERS;
-    if (worst !== this.said) { this.said = worst; this.saidAt = now; }
+    if (worst !== this.said) { if (this.said === TOO_DARK) this.toldDark = now; this.said = worst; this.saidAt = now; }
     return worst;
   }
 }
