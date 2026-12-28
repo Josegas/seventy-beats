@@ -120,8 +120,11 @@ function pick(side) {
   const { right, of } = hearts.score(), [title, line] = answerWords(round, heard());
   $('two-title').textContent = title; $('two-line').textContent = `${line} ${right} of ${of} so far.`;
 }
+// Clear enough to play. The app asks that its last pushes landed on time. With the page's own reader and a slow webcam that cancelled
+// 8 of 9 rounds, so there it is enough to see each heartbeat: the light keeps your pace within 1.5% (RESULTS.md)
+const fair = (e, opening) => mode === 'live' && window.camera.web ? ride.riding(e) && ride.seeing(e) : opening ? ride.clock.steady : ride.riding(e) && ride.clock.proven;
 function updateHearts(t, e) {
-  const event = hearts.tick(t, mode === 'simulated' ? t - last < 2 : ride.riding(e) && ride.clock.proven);
+  const event = hearts.tick(t, mode === 'simulated' ? t - last < 2 : fair(e));
   if (event === 'cancelled' || event === 'late') { motion.glide(false, t); gameNote = { t, words: event === 'late' ? 'No answer. The stranger left.' : 'The pulse was not clear enough. That round does not count.' }; }
   if (event === 'late') earLap = lapNow();
   document.body.classList.toggle('two', hearts.phase !== 'off' || lungs.on);
@@ -359,7 +362,7 @@ function beat(t) {
   if (mode === 'simulated') { made.push(t); while (made[0] < t - 60) made.shift(); }
   if (t - last > 6) first = t;                  // the heart comes back after a long silence
   last = t;
-  if (hearts.push(t, paceNow(), wanted() && (mode === 'simulated' || ride.clock.steady)) === 'open') {
+  if (hearts.push(t, paceNow(), wanted() && (mode === 'simulated' || fair(epoch(), true))) === 'open') {
     motion.glide(true, t, paceNow());
     roundByEar = audible();
     [$('two-title').textContent, $('two-line').textContent] = askWords(heard(), byEar);

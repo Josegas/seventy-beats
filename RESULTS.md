@@ -64,18 +64,21 @@ It was measured with the videos of the same 18 people. Its numbers were chosen w
 - **The files blink.** These videos keep one whole picture of every 12, which blinks 2.5 times per second. A live camera does not do that, so it was taken away before reading.
 - To repeat it: `node scripts/read-page.mjs folder`, with the videos in that folder. Add `--slow` for the weak light.
 
-#### Three tries with a real webcam, at night
+#### Four tries with a real webcam, at night
 
 The 18 videos did not show any of this. A real room did:
 
 1. **No pulse.** The page said "Put more light on your face" without measuring the light. A lamp went next to the face, and half of it burned white, where no color is left to read. The wall also had the color of skin, and it hid the pulse. Now the page finds the face with [pico](https://github.com/nenadmarkus/pico), reads nothing outside it, measures its light, says when there is too much, and lowers the camera's exposure where the browser allows it.
 2. **No pulse again.** In weak light this webcam gives 7.5 pictures per second, and the reader asked for 12. Now it reads from 6.
 3. **It worked, with cuts.** First pulse after 10 seconds, and the pace on screen was the one on a pulse oximeter. But the ride kept stopping, and in the lungs the numbers went higher than on the oximeter.
+4. **It worked, without cuts,** after the two changes below. First pulse after 13 seconds, and then a pulse in all 278 readings, for more than two minutes, until the person left. In the try before, 135 of 297 readings had none. The pushes are still guesses: with this slow camera, about 6 of every 10 on a clear pulse were on time.
 
-**The cuts were the ride's own light.** With each push the picture almost doubled its light, and all that red fell on the face: its red changed by about 1.5%, ten times more than its blood changes it. The reader took it for movement and went silent, in 46 of 152 readings. All of them came while the picture flashed, and none in the lungs, where the light is steady.
+**The cuts were the ride's own light.** With each push the picture almost doubled its light, and all that red fell on the face: its red changed by about 1.5%, ten times more than its blood changes it. The reader took it for movement and went silent. All the silence came while the picture flashed, and none in the lungs, where the light is steady.
 
 - Now, while the page reads you, the picture is dimmed as much as it brightens. The beat still travels through it, but the light of the whole screen moves by 10% to 19% of its average, and no longer by 120%.
 - **It must never follow its own light.** In a closed circle, a pretend face is lit by each push. With the old light, about half of the pushes did not come. With the new one, 32 of 32 did. When the pretend heart stops, the pushes end within 10 seconds, the time that the reader remembers, in 42 of 42 tries, also with the old light. A looser rule was tried first, and it went on for 44 seconds with a stopped heart. It was thrown away.
+
+**The two hearts game could not be played.** The app opens a round only when its last pushes landed on time. With this slow camera that cancelled 8 of the 9 rounds of the last try. The page now asks only to see each heartbeat, and 7 of 8 would have finished. In the 18 people, a round of 9 seconds can be finished by 16 of them, and before by 9 to 13. The price: 80% to 83% of the flashes land on the finger's heartbeat, not 89% to 95%. The pace of the light is off by 1.1% to 1.5%, and the two hearts are 6% to 20% apart.
 
 **The high numbers in the lungs were partly an error.** An oximeter shows an average of several seconds, so it always moves less than single beats. But against the finger sensor, the page's pace also moved 9 to 12 per minute where the finger moved 4 to 5. Now it is softened over seven beats: 5 to 6 per minute, and its highest point is 0 to 0.4 above the finger's. A true wave from 68 to 92 still shows as 71 to 90. The app with SmartSpectra did not need it.
 
@@ -118,7 +121,7 @@ In 11 of these people, the green of the face changed by 0.11% to 0.31% around it
 - It depends on how steady the heart is. In the calmest 40 seconds, 41 of 45 pushes were on time (91%). Between seconds 84 and 110, 14 of 32.
 - The wave arrives late, so each push is a guess about two beats ahead. Six simple formulas that knew every beat of this ride, with the same delay, got 50% to 60% of them. The app got 65%.
 - **Does the app read its own light?** The scene glows red with every push, and in a dark room that could reach the face.
-  In this ride it did not happen. The pulse already had that pace before the first push, and in the calm part each push copies the pace the heart had two beats before (correlation 0.71), while the heart does not copy the pushes (0.16 or less). It is only one ride. On the web page, with another reader, that light did get in the way: [see above](#three-tries-with-a-real-webcam-at-night).
+  In this ride it did not happen. The pulse already had that pace before the first push, and in the calm part each push copies the pace the heart had two beats before (correlation 0.71), while the heart does not copy the pushes (0.16 or less). It is only one ride. On the web page, with another reader, that light did get in the way: [see above](#four-tries-with-a-real-webcam-at-night).
 
 ### Second ride, and a first try at the neck test
 
