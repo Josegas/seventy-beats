@@ -356,7 +356,9 @@ Made by other participants with the SDK, and played through this app:
 ### The picture at the end
 
 It has only heartbeats that the camera measured, never the predicted pushes, and a lost pulse leaves a hole. It needs 40 of them. The line about the breath appears only when the round in the lungs was clear, the same rule as on screen.
-Checked in hidden windows: the saved ride to its end (115 cells, on the RTX 3050), the same ride left after 72 seconds on a screen the size of a phone (70 cells), and a recorded person as a pretend webcam for 80 seconds, read by the page (72 cells, on the Intel card). Not tried yet with a real person in front of the camera.
+Checked in hidden windows: the saved ride to its end (115 cells, on the RTX 3050), the same ride left after 72 seconds on a screen the size of a phone (70 cells), and a recorded person as a pretend webcam for 80 seconds, read by the page (72 cells, on the Intel card).
+Then a person rode on the web page with a real webcam, at night, and got a picture with 128 cells: a lap in 58 seconds, and a clear round in the lungs, from about 67 to 89 beats per minute.
+It was a weak reading for the rest: 44 pushes on a clear pulse, 29 of them on time, and 81 more that only followed the pulse rate. In the one round of two hearts the person chose the stranger.
 
 ### Speed
 
