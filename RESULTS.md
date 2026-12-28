@@ -240,6 +240,21 @@ Later that night, for 291 seconds, with the screen recorded. The person said the
 - **It was not the light of the screen.** In the video of that ride, the color of the cheeks changed less than 0.1% with the pushes, the same as with pushes moved to other moments. The camera did not change its exposure either: the wall behind stayed the same.
 - **Can the lungs claim something false now?** With hearts that ignore the breath, the app said that the breath moved them in none of 150 rounds. With hearts that really move by 10 beats per minute, in 134 of 150. When it is not clear it only says between which numbers the heart went.
 
+### Fifteenth ride, filmed: the one in the video
+
+The same night, for 214 seconds, with the changes above. This is the ride of the video, and the numbers of its first lap are the ride of the web page.
+
+| | Fourteenth ride | Fifteenth ride |
+| --- | --- | --- |
+| How much of the pulse wave repeats | 0.74 | 0.90 |
+| Pushes on a clear pulse, on time | 81 of 135 (60%) | 155 of 180 (86%), 58 ms away in the middle one |
+| Two hearts, by ear | | 1 of 1. Two more rounds did not count, because the pulse was not clear |
+| Lungs, heart clearly moved with the breath | 1 of 3 | 2 of 2: from about 72 to 98, and from 77 to 101 per minute |
+
+- The first pulse came after 13.1 seconds, the app placed the picture once, and after that there was no warning until the end. Two laps, of 51 and 49 seconds.
+- It is the same person, on the same night and with the same lamp, but only one ride of each kind. The face at full size is the most likely reason, not a proven one.
+- Seen in the video and fixed after it: for a moment at the start the app said "I can't see your face" to a face that was there. It now waits 5 seconds before saying so.
+
 ### Showing a faster heart
 
 In the sixth ride the pulse fell from about 120 to 85 in ten seconds, so the fast part was easy to miss. Now the screen shows the calm pulse, the pulse now and a line that keeps the rise.

@@ -10,7 +10,8 @@ import { build } from '../scripts/web.mjs';
 import ride from '../web/real-ride.js';
 import { Replay } from '../src/renderer/replay.js';
 import { Ride } from '../src/renderer/ride.js';
-import { Lap } from '../src/renderer/lap.js';
+import { Lungs } from '../src/renderer/lungs.js';
+import { Chest } from '../src/renderer/breath.js';
 
 const docs = new URL('../docs/', import.meta.url).pathname;
 const files = folder => fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => path.relative(folder, path.join(f.parentPath, f.name))).sort();
@@ -32,23 +33,25 @@ test('the page allows its own scripts and no connection', () => {
 });
 
 test('the shared ride has only numbers, without a date or a name', () => {
-  assert.deepEqual(Object.keys(ride).sort(), ['checks', 'fps', 'packets']);
-  for (const p of ride.packets) assert.deepEqual(Object.keys(p).sort(), ['now', 'rate', 'wave']);
+  assert.deepEqual(Object.keys(ride).sort(), ['breaths', 'checks', 'fps', 'packets']);
+  for (const p of ride.packets) assert.deepEqual(Object.keys(p).sort(), ['chest', 'now', 'rate', 'wave']);
   const numbers = list => list.flat(Infinity).every(n => typeof n === 'number' && Math.abs(n) < 1000);
-  assert.ok(numbers(ride.checks) && numbers(ride.fps) && ride.packets.every(p => numbers([p.now, p.rate, p.wave])));
+  assert.ok(numbers(ride.checks) && numbers(ride.fps) && numbers(ride.breaths) && ride.packets.every(p => numbers([p.now, p.rate, p.wave, p.chest])));
 });
 
-test('the shared ride goes around the body twice, on time', () => {
-  const start = 1e6, live = new Ride(), lap = new Lap();
+test('the shared ride pushes on time, and its heart follows its breath in the lungs', () => {
+  const start = 1e6, live = new Ride(), chest = new Chest(), lungs = new Lungs(), before = { pushes: 0, onTime: 0 }; let told = null;
   live.clear(start);
-  const replay = new Replay(ride, start);
+  const replay = new Replay(ride, start), [round] = replay.breaths;
   for (let now = start; !replay.done(now); now += 1 / 60) {
-    for (const message of replay.due(now)) live.take(message, now);
-    if (live.tick(now)) lap.push(now);
+    for (const message of replay.due(now)) { live.take(message, now); if (message.chest) chest.add(message.chest); }
+    live.tick(now);
+    if (!lungs.on && !told && now >= round.since) { Object.assign(before, live.score()); lungs.open(now, live.clock.known, live.clock.knownUntil, round); }
+    const own = chest.sees(now) && chest.saw(lungs.from);
+    if (lungs.tick(now, live.clock.known, live.clock.knownUntil, live.seeing(now), { own, at: own ? chest.during(lungs.from - 1, now) : null }) === 'told') told = lungs.round;
   }
-  const { pushes, onTime } = live.score();
-  assert.equal(lap.times.length, 2);
-  assert.ok(pushes > 110 && onTime / pushes > .92, `${onTime} of ${pushes}`);
+  assert.ok(before.pushes > 60 && before.onTime / before.pushes > .9, `${before.onTime} of ${before.pushes}`);
+  assert.ok(told.clear && told.high - told.low > 15, JSON.stringify(told));
 });
 
 test('every script can be read: a mistake in one of them would leave the window empty', async () => {

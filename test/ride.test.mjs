@@ -187,3 +187,9 @@ test('a replay gives the same ride as the saved one', () => {
   const far = pushes.filter(t => t < 59 && Math.min(...live.pushes.map(p => Math.abs(p - t))) > .05);
   assert.deepEqual(far, []);
 });
+
+test('"I can’t see your face" waits for the first seconds of the camera, and then it is said', () => {
+  const early = play({ seconds: 20, checks: [[2.3, 1], [2.4, 0]] }), empty = play({ seconds: 20, checks: [[2.3, 1]] });
+  assert.ok(!early.captions.some(c => c.words.startsWith('I can’t see')));
+  assert.equal(empty.says(6), 'I can’t see your face. Sit in front of the camera.');
+});

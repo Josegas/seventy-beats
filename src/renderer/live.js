@@ -1,5 +1,5 @@
 // What the camera says right now. Only numbers arrive here, and nothing in this file makes a number up.
-const OK = 0, TOO_DARK = 5, NO_SHOULDERS = 7, TOO_HIGH = 15;
+const OK = 0, NO_FACE = 1, TOO_DARK = 5, NO_SHOULDERS = 7, TOO_HIGH = 15;
 export const PLACE = new Set([3, 4, 7, 13, 14, 15, 16]); // the face is not where SmartSpectra wants it
 const WEAK = 30; // brightness of the face, from 0 to 255
 const CLEAR = 55, KEEP = 45; // confidence, from 0 to 100, of the last 5 readings together: to believe them, and to go on believing
@@ -70,6 +70,8 @@ export class LiveReading {
     let worst = recent.filter(([code]) => misplaced > 1.7 || !PLACE.has(code)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? OK;
     // Too high and no shoulders, one after the other: the person is too close. Only moving back solves both.
     if (worst === TOO_HIGH && this.troubles(now, 10).has(NO_SHOULDERS)) worst = NO_SHOULDERS;
+    // The first pictures arrive before SmartSpectra has looked for a face, so "I can’t see your face" waits a moment
+    if (worst === NO_FACE && this.said === OK && now - this.started < 5) worst = OK;
     if (worst !== this.said) { if (this.said === TOO_DARK) this.toldDark = now; this.said = worst; this.saidAt = now; }
     return worst;
   }

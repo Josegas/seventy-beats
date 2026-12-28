@@ -3,9 +3,11 @@
 Your face lights up in the dark with your own blood, the camera dives into it, and you ride once around the body behind a golden atom. Your own heartbeat is the only thing that pushes you.
 A lap takes 70 heartbeats: heart, artery, capillary, vein, heart, lungs and home. At rest, about 70 beats move as much blood as a body holds.
 
-Then the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?**
+On the way the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?**
 
 In the lungs you take control. Breathe in and your heart speeds up: your light climbs. Breathe out and it sinks. You see yourself move your own heart.
+
+![Inside the lungs: a gold line rises and falls with each breath, and the light is the heart](images/lungs.jpg)
 
 The pulse and the breath come from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
@@ -109,7 +111,7 @@ The web page lives in `docs/`, made from the app's own code with `npm run web`. 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
 - Video is processed on your computer. This app does not save it or send it. A hidden window opens the camera and hands each frame to the main process, which places it and gives it to SmartSpectra. The window you see gets numbers and, only while it shows you, a small picture that is drawn and forgotten. Until the first pulse it also gets the average color of 80 by 60 parts of the picture, kept for 14 seconds in memory to find the glow.
 - Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, breath, camera speed, camera warnings, how bright your face was, where the picture was placed, pushes, test keys, your answers in the game, how clear the glow was, and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
-- The web page is the same window without a camera. Its one real ride was shared on purpose by the person who made it: pulse, confidence and pulse wave, with no date, name or image.
+- The web page is the same window without a camera. Its one real ride was shared on purpose by the person who made it: pulse, confidence, pulse wave and breath, with no date, name or image.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 
 ## Credits
