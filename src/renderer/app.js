@@ -11,9 +11,9 @@ import { NeckTest } from './neck-test.js';
 import { Blood, drawGlow } from './blood.js';
 import { findBeats } from './beat-clock.js';
 import { TwoHearts, askWords, answerWords, heartsWords } from './two-hearts.js';
-import { Lungs, askBreath, waitWords, breathWords, breathsWords } from './lungs.js';
+import { Lungs, breatheWords, waitWords, toldWords, breathsWords } from './lungs.js';
 import { Chest, BREATH, guideAt, breathingIn } from './breath.js';
-import { drawTrails } from './trails.js';
+import { drawPace } from './trails.js';
 import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
 
@@ -41,10 +41,10 @@ const MODES = {
   live: { label: 'LIVE', leave: 'Turn camera off', keys: 'L: breathe in the lungs  ·  G: more rounds by ear  ·  F: full screen  ·  Esc: turn camera off' },
   replay: { label: 'REPLAY', leave: 'Back', keys: 'G: two hearts  ·  D: numbers  ·  F: full screen  ·  Esc: back' },
 };
-// Both kinds of rounds together. The closest stranger means something only after a few rounds by ear
+// The closest stranger means something only after a few rounds
 function foundWords() {
-  const { right, of, closest } = hearts.score(), breath = lungs.rounds;
-  return heartsWords({ right: right + breath.filter(r => r.right).length, of: of + breath.length, closest: of > 2 ? closest : null }, heard(), allByFeel() && !breath.length) + breathsWords(breath, whose());
+  const { right, of, closest } = hearts.score();
+  return heartsWords({ right, of, closest: of > 2 ? closest : null }, heard(), allByFeel()) + breathsWords(lungs.rounds, whose());
 }
 let mode = 'ask', replay = null, leaving = false, pulseAt = -Infinity;
 // On the web page the saved ride belongs to someone else, so the words change from "your" to "their"
@@ -98,7 +98,7 @@ function testCaption(words) {
 }
 
 // ---------- two hearts: a stranger's heart joins, and the person finds their own
-// 'lap': one round by ear in the artery and one by breath in the lungs, on every lap. 'open', key G: more rounds by ear. 'off'
+// 'lap': one round in the artery, on every lap. 'open', key G: more rounds by ear. 'off'
 const hearts = new TwoHearts();
 let game = 'lap', gameNote = null, wantedAt = null, earLap = null;
 const EAR = [10, 22], AIR = [58, 65]; // the heartbeats of the lap where each round can start
@@ -133,39 +133,28 @@ function heartsCaption(t) {
   if (wantedAt === null || hearts.rounds.length || t - lap.doneAt < 3.5) return '';
   return t - wantedAt > 15 ? 'Hold still. The game needs a clearer pulse.' : heard() ? 'Another heart is coming in. Listen to this one.' : byEar ? 'Another heart is coming in. Listen to yours.' : 'Another heart is coming in. Feel your pulse.';
 }
-$('two-picks').addEventListener('click', e => { const button = e.target.closest('button'); if (button) { button.blur(); choose(+button.value); } });
+$('two-picks').addEventListener('click', e => { const button = e.target.closest('button'); if (button) { button.blur(); pick(+button.value); } });
 
-// ---------- the lungs: two hearts again, and only your breath can tell which one is you (see lungs.js)
-// The words say when to breathe. The walls and the blue line are your own chest, as the camera sees it, less than 0.1 s later.
+// ---------- the lungs: breathe slowly and move your own heart (see lungs.js)
+// The words say when to breathe. The walls are your own chest, as the camera sees it, less than 0.1 s later. The light is your heart.
 const lungs = new Lungs(), chest = new Chest();
-let airLap = null, made = [], breathSeen = null, walls = 0, checkedAt = null, judgedAt = 0;
+let airLap = null, made = [], walls = 0, checkedAt = null;
 const say = ([title, line]) => { if ($('two-title').textContent !== title) $('two-title').textContent = title; if ($('two-line').textContent !== line) $('two-line').textContent = line; };
 // The heartbeats that were measured, and until when. A simulated heart knows its beats at once.
 const beatsOf = (t, e) => mode === 'simulated' ? [t, made, t] : [e, ride.clock.known, ride.clock.knownUntil];
 const seeing = (t, e) => mode === 'simulated' ? t - last < 2 : ride.seeing(e);
-const breathName = own => own ? `${whose().toLowerCase()} breath` : mode === 'simulated' ? 'breath' : 'guide';
 const breathKind = now => mode !== 'simulated' && chest.sees(now) ? mode === 'live' ? 'live' : 'saved' : 'guide';
 function goToLungs(t) { motion.jump(AIR[0], t); lap.jump(AIR[0]); airLap = null; }
-// The breath to compare both hearts with in this round: your chest, when the camera saw it all the time, or the guide
+// The breath to compare the heart with in this round: your chest, when the camera saw it all the time, or the guide
 function breathOf(now) {
   const own = mode !== 'simulated' && chest.sees(now) && chest.saw(lungs.from);
   return { own, at: own ? chest.during(lungs.from - 1, now) : t => guideAt(t, lungs.from) };
 }
-// right: 1 or 0, -1 without an answer, -2 when the pulse was lost
-function keepLungs(round, right) {
+// result: 1 when the heart clearly followed the breath, 0 when not, -2 when the pulse was lost
+function keepLungs(round, result) {
   if (mode !== 'live') return;
   const seen = chest.match(lungs.from, lungs.at);
-  window.camera.breath(lungs.since, lungs.from, round.seconds, right, round.level, round.like, round.late, round.low || 0, round.high || 0, round.breaths, round.count, seen.like, seen.late, +round.own, round.strangerLike);
-}
-function tellLungs(round, breath) {
-  breathSeen = { name: breathName(breath.own), heart: mode === 'simulated' ? 'heart' : `${whose().toLowerCase()} heart`, at: breath.at };
-  keepLungs(round, round.right === undefined ? -1 : +round.right);
-  say(breathWords(round, whose()));
-}
-function choose(side) {
-  if (!lungs.on) return pick(side);
-  const breath = breathOf(lungs.at), round = lungs.answer(side, lungs.at, breath);
-  if (round) tellLungs(round, breath);
+  window.camera.breath(lungs.since, lungs.from, round.seconds, result, round.like, round.late, round.low || 0, round.high || 0, round.breaths, round.count, seen.like, seen.late, +round.own);
 }
 function updateLungs(t, e, dt) {
   const [now, mine, end] = beatsOf(t, e), clear = seeing(t, e), kind = breathKind(now);
@@ -183,18 +172,16 @@ function updateLungs(t, e, dt) {
   if (lungs.on) {
     // Which way the trace goes with a breath in is checked once per round, after one whole breath
     if (lungs.breathed(now) && checkedAt !== lungs.from && kind !== 'guide') { checkedAt = lungs.from; chest.up = chest.match(lungs.from, now).up; }
-    if (lungs.breathed(now) && Math.abs(now - judgedAt) > .5) { judgedAt = now; lungs.judge(breathOf(now)); }
-    const event = lungs.tick(now, mine, end, clear), breath = event && breathOf(now);
-    if (event === 'late') tellLungs(lungs.look(breath), breath);
+    const breath = breathOf(now), event = lungs.tick(now, mine, end, clear, breath);
+    if (event === 'told') { keepLungs(lungs.round, +lungs.round.clear); say(toldWords(lungs.round, whose())); }
     if (event === 'lost') { keepLungs(lungs.look(breath), -2); if (mode === 'replay') { lungs.phase = 'off'; motion.glide(false, t); } }
     if (event === 'cancelled') gameNote = { t, words: 'The pulse did not come back. The ride goes on.' };
     if (event === 'done' && mode !== 'replay') gameNote = { t, words: 'Press L to breathe here again.' };
     if (event === 'cancelled' || event === 'done') motion.glide(false, t);
-    for (const { side, height } of lungs.sounds(now)) sound.note(side, height);
+    for (const height of lungs.sounds(now)) sound.note(height);
   }
-  const { choosing, waiting } = lungs, guide = lungs.on ? lungs.air(now) : 0, inward = breathingIn(now, lungs.from), leading = choosing || waiting;
+  const { breathing, waiting } = lungs, guide = lungs.on ? lungs.air(now) : 0, inward = breathingIn(now, lungs.from), leading = breathing || waiting;
   document.body.classList.toggle('air', leading);
-  document.body.classList.toggle('soon', leading && !lungs.ready(now));
   document.body.classList.toggle('lost', waiting && mode === 'live');
   sound.air(guide, leading && now > lungs.from ? Math.abs(Math.sin(2 * Math.PI * (now - lungs.from) / BREATH)) : 0, inward);
   if (leading) {
@@ -202,8 +189,7 @@ function updateLungs(t, e, dt) {
     if ($('breathe').textContent !== word) $('breathe').textContent = word;
     $('breathe').style.opacity = word ? .35 + .65 * guide : 0;
     $('breathe').style.transform = `scale(${(.78 + .34 * guide).toFixed(4)})`;
-    say(choosing ? askBreath(now - lungs.from, whose(), kind, lungs.ready(now)) : waitWords(lungs.lost, mode === 'simulated' ? '' : VALIDATION[ride.reading.trouble(e)]?.[1] || (ride.reading.dim(e) ? DIM : ''), whose(), kind));
-    breathSeen = { name: breathName(kind !== 'guide'), at: kind === 'guide' ? t => guideAt(t, lungs.from) : t => chest.level(t) };
+    say(breathing ? breatheWords(now - lungs.from, whose(), kind) : waitWords(lungs.lost, mode === 'simulated' ? '' : VALIDATION[ride.reading.trouble(e)]?.[1] || (ride.reading.dim(e) ? DIM : ''), whose(), kind));
   }
   // The walls open at most from closed to open in 0.8 s, so a sudden move of the chest is never a jolt
   const goal = kind === 'guide' ? guide : chest.level(now), most = dt / (motion.gentle ? 2.4 : .8);
@@ -450,7 +436,7 @@ addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.key === 'Escape') { if (mode === 'ask') window.close(); else leave(); return; }
   if (mode === 'ask') { if (e.key.toLowerCase() === 'r' && e.target.id !== 'key-text') startReplay(); return; }
-  if ((hearts.choosing || lungs.choosing) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); choose(e.key === 'ArrowLeft' ? -1 : 1); return; }
+  if (hearts.choosing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); pick(e.key === 'ArrowLeft' ? -1 : 1); return; }
   if (e.key.toLowerCase() === 'l' && mode !== 'replay' && !lungs.on && !entrance && lap.pushes) {
     if (hearts.phase !== 'off') { hearts.phase = 'off'; motion.glide(false, clock()); }
     if (game === 'off') game = 'lap';
@@ -546,7 +532,7 @@ function updatePanel(now) {
 // At most 72 frames per second: every second refresh of a 144 Hz screen. Even steps look smoother
 // than a faster, uneven rate, and the camera needs the spare power.
 const WIDER = .34; // how much wider the lungs are drawn with a full breath
-let drawnAt = -Infinity, drawnTrails = false;
+let drawnAt = -Infinity, drawnPace = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const took = now - drawnAt;
@@ -568,7 +554,7 @@ function frame(now) {
   updateHearts(t, e);
   const at = mode === 'ask' ? 0 : updateLungs(t, e, Math.min(.1, took / 1000)), lights = lungs.lights(at);
   scene.draw({ ...motion.state(t), two: lights ?? hearts.lights(t), air: WIDER * walls, still: lights?.apart ?? 0 });
-  if (lungs.on || drawnTrails) { drawTrails($('air'), scene.spots, lungs, at, breathSeen); drawnTrails = lungs.on; }
+  if (lungs.on || drawnPace) { drawPace($('air'), scene.spots[0], lungs, at); drawnPace = lungs.on; }
   sound.flow(motion.v(t), motion.lift);
   updateLap(t);
   if (mode === 'simulated') setCaption(heartsCaption(t) || lapDone(t) || pulse.words(t, whose()) || simulatedCaption(t));

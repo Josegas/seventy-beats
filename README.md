@@ -3,7 +3,9 @@
 Your face lights up in the dark with your own blood, the camera dives into it, and you ride once around the body behind a golden atom. Your own heartbeat is the only thing that pushes you.
 A lap takes 70 heartbeats: heart, artery, capillary, vein, heart, lungs and home. At rest, about 70 beats move as much blood as a body holds.
 
-Then the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?** In the lungs you find out in another way: breathe slowly, and only your own heart follows your breath.
+Then the light splits in two. One beats with your heart and the other with a stranger's. The pushes stop, and all you have is the sound of your own heart. **Which one is you?**
+
+In the lungs you take control. Breathe in and your heart speeds up: your light climbs. Breathe out and it sinks. You see yourself move your own heart.
 
 The pulse and the breath come from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
@@ -69,6 +71,7 @@ When the late wave arrives, the app checks its own prediction and reports it aft
 SmartSpectra reads nothing while a face is too low, too high, to one side, too dark, or without room for the chest under it. In the first 14 sessions with a real person, those warnings stopped the pulse for 12 minutes. So the app does that work (`src/framing.js`):
 
 - It places each frame of the camera inside a taller one, so there is always room under the face. The empty part is gray: SmartSpectra looks at the whole frame, and with black around the picture it said "too dark" to a well lit face. SmartSpectra also returns the points of the face, and with them the app puts the face where it is read best.
+- The picture keeps its size, because a face drawn smaller gave a dirtier pulse. Only an extremely near or a far face is resized, and then every pixel of the camera counts the same.
 - If you slide on the chair, it follows you, half a pixel per frame. Faster, SmartSpectra takes it for movement and loses the pulse.
 - It never changes the colors of the picture, because your pulse is in them.
 - Any reading still has to pass the same checks: no clear pulse, no ride. In near darkness, when SmartSpectra is not sure, nothing pushes and the app asks for a lamp.
@@ -80,7 +83,7 @@ Only skin follows it, so your face appears by itself. The app does not look for 
 
 ### Two hearts
 
-Every lap has two rounds: one by ear in the artery (`src/renderer/two-hearts.js`) and one by breath in the lungs (`src/renderer/lungs.js`). In the round by ear:
+Once in every lap, in the artery, a stranger's heart comes in (`src/renderer/two-hearts.js`):
 
 - One light flashes with your pushes. The other flashes with the recorded rhythm of a real person, played 6% to 20% faster or slower than you.
 - Both lights look the same. The blood moves at a steady speed, and the numbers are hidden, so only the rhythm can tell you.
@@ -89,12 +92,13 @@ Every lap has two rounds: one by ear in the artery (`src/renderer/two-hearts.js`
 - The result always says what luck alone would give. The first person to play got 10 of 11 by ear.
 - In a replay and on the web page you cannot feel the heart, so you hear it.
 
-In the lungs the sound cannot help you. A heart speeds up when you breathe in and slows down when you breathe out ([why](https://www.vumc.org/autonomic-dysfunction-center/sinus-arrhythmia)). Breathe slowly with the words:
+### Your breath moves your heart
 
-- The blue line is your breath, from the movement of your chest, less than 0.1 seconds late. The walls of the lungs open and close with it.
-- Each gold line is a heart: higher is faster. Both show heartbeats that the camera measured, never predicted ones. Only yours follows your breath. The other one is a real person at rest.
-- You can answer after one whole breath, once your line fits your breath clearly better than the other one. If one breath is not enough, the round asks for another, so it is never a guess.
-- The answer says how much your heart changed, only when the change is clear. If your pulse is lost, the round waits for it.
+A heart speeds up when you breathe in and slows down when you breathe out ([why](https://www.vumc.org/autonomic-dysfunction-center/sinus-arrhythmia)). In the lungs you see it happen (`src/renderer/lungs.js`):
+
+- Two words lead you: breathe in, breathe out, 5.5 seconds each. The walls open and close with your real chest, less than 0.1 seconds late.
+- The light is your heart: higher is faster. Its line and its number come only from heartbeats that the camera measured, never from predicted ones, so they are a moment late. With closed eyes you hear it: each beat is a note, higher when your heart is faster.
+- There is nothing to press and nothing to guess. After two or three breaths it tells how far your heart moved. It says that your breath did it only when both clearly went together. If your pulse is lost, it waits for it.
 
 `npm test` checks all this with a pretend heart whose true beats are known, a pretend SmartSpectra that refuses bad places, the rhythms of five real people, and the 18 recorded people. No camera or key needed.
 

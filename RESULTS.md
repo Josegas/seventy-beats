@@ -230,6 +230,16 @@ On December 27 at night, for 226 seconds, with a lamp. The person only sat down.
 - **Slow breaths make the next beat harder to predict.** 123 of 185 pushes on a clear pulse landed within 150 ms (66%). Before the first breath in the lungs it was 78%, and in the calm ride of that morning 96%. The pace moved between 84 and 104, and the app has to predict more than a second ahead. It says "Every push is your heartbeat" only while they land.
 - By ear, the person was right in the only round of that ride.
 
+### Fourteenth ride, filmed
+
+Later that night, for 291 seconds, with the screen recorded. The person said the lungs were still confusing: "I get tangled with the blue line and the gold one with dots". They were right in 1 of 3 rounds. Two things changed after it:
+
+- **The game in the lungs is gone.** There were four lines on screen, two of them the same breath. And in 2 of those 3 rounds their heart did not clearly follow their breath, so there was no good answer to find. Now there is one light, one line and one number: yours. Nobody has to guess.
+- **Drawing the face smaller made the pulse dirtier.** How much of the pulse wave repeats one beat later, from 0 to 1 (the middle value of many pieces of 6 seconds): 0.93 to 0.95 in the five cleanest rides with the old camera path, day and night. In the three where the app drew the face at 54% to 62% of its size, 0.72 to 0.83. Shrinking kept only 3 of every 10 pixels and forgot the others. It also cost pushes: 81 of 135 on a clear pulse were on time (60%), and the app stopped several times because the reading jumped.
+  One recorded person, near the camera, read four times with the real SmartSpectra: 0.75 as it was, 0.78 with every pixel averaged, 0.80 at full size, and 0.83 at full size where the app puts it. SmartSpectra had accepted the full size from the start. So now the picture keeps its size, and a face that is really too big is averaged. This is one person and four short readings.
+- **It was not the light of the screen.** In the video of that ride, the color of the cheeks changed less than 0.1% with the pushes, the same as with pushes moved to other moments. The camera did not change its exposure either: the wall behind stayed the same.
+- **Can the lungs claim something false now?** With hearts that ignore the breath, the app said that the breath moved them in none of 150 rounds. With hearts that really move by 10 beats per minute, in 134 of 150. When it is not clear it only says between which numbers the heart went.
+
 ### Showing a faster heart
 
 In the sixth ride the pulse fell from about 120 to 85 in ten seconds, so the fast part was easy to miss. Now the screen shows the calm pulse, the pulse now and a line that keeps the rise.

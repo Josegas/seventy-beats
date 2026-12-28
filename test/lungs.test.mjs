@@ -1,9 +1,9 @@
-// The round in the lungs: a person's heart follows their breath, and the game must be fair and never claim more than it saw.
+// In the lungs a person moves their own heart. The app must show it when it happens, and never claim more than it saw.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Lungs, LEVELS, READY, REVEAL, askBreath, waitWords, breathWords, breathsWords } from '../src/renderer/lungs.js';
-import { AT_REST, SLOW } from '../src/renderer/strangers.js';
-import { BREATH, Chest, breathingIn, follows, guideAt, likeness, paceAt, paceLine } from '../src/renderer/breath.js';
+import { Lungs, REVEAL, breatheWords, waitWords, toldWords, breathsWords } from '../src/renderer/lungs.js';
+import { AT_REST } from './at-rest.mjs';
+import { BREATH, Chest, breathingIn, follows, guideAt, paceAt, paceLine } from '../src/renderer/breath.js';
 import { Ride } from '../src/renderer/ride.js';
 
 function random(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -20,21 +20,16 @@ function person({ size = 6, seed = 1, seconds = 160, delay = .8 } = {}) {
   }
   return beats;
 }
-// Plays one round. answer(game, now) gives -1, 1 or nothing on every step
-function play({ level = 0, answer = () => null, clear = () => true, end = now => now - LATE, until = 80, ...who } = {}) {
-  const beats = person(who), game = new Lungs(random(1 + (who.seed ?? 1))), known = now => beats.filter(b => b <= now - LATE), events = [];
-  game.level = level;
+// Plays one round from the moment you arrive
+function play({ clear = () => true, end = now => now - LATE, until = 80, breath, ...who } = {}) {
+  const beats = person(who), game = new Lungs(), known = now => beats.filter(b => b <= now - LATE), events = [];
   game.open(NOW, known(NOW), NOW - LATE);
   for (let now = NOW + .1; now < NOW + until && game.on; now += .1) {
-    const event = game.tick(now, known(now), end(now), clear(now));
-    if (game.breathed(now)) game.judge();
+    const event = game.tick(now, known(now), end(now), clear(now), breath?.(game));
     if (event) events.push([now - NOW, event]);
-    const side = game.choosing && answer(game, now), round = side && game.answer(side, now);
-    if (round) events.push([now - NOW, round]);
   }
-  return { game, events, beats };
+  return { game, events, beats, round: game.rounds[0] };
 }
-const after = seconds => (game, now) => now - game.from > seconds ? game.side : null;
 
 test('the guide takes as long in as out, and starts with empty lungs', () => {
   assert.deepEqual([0, BREATH / 2, BREATH].map(t => +guideAt(t, 0).toFixed(6)), [0, 1, 0]);
@@ -71,99 +66,64 @@ test('a heart that follows the breath is recognized, with its size', () => {
   assert.ok(fit.high - fit.low > 10 && fit.high - fit.low < 16, `${fit.low} to ${fit.high}`);
 });
 
-test('anyone whose heart moves with the breath can find it: the line that goes with the breath is theirs', () => {
-  for (const level of [0, 1, 2]) {
-    let right = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      const { game } = play({ level, seed, size: 4, until: 1.6 + 2 * BREATH }), times = [];
-      for (let t = game.from + 1; t < game.at; t += .25) times.push(t);
-      // A watcher who sees nothing but the two drawn lines
-      const best = i => Math.max(...[0, .5, 1, 1.5, 2, 2.5].map(late => likeness(times.map(t => game.height(i, t)), times.map(t => guideAt(t - late, game.from)))));
-      if (best(0) > best(1)) right++;
-    }
-    assert.ok(right >= 36, `level ${level}: ${right} of 40`);
+test('the light climbs while you breathe in and sinks while you breathe out', () => {
+  let together = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { game } = play({ seed, size: 4, until: 1.6 + 2 * BREATH }), heights = [], air = [];
+    for (let t = game.from + 1.5; t < game.at - LATE; t += .25) { heights.push(game.height(t)); air.push(guideAt(t - 1, game.from)); }
+    const top = heights[air.indexOf(Math.max(...air))], bottom = heights[air.indexOf(Math.min(...air.slice(8)), 8)];
+    assert.ok(heights.every(h => Math.abs(h) <= 1.7));
+    if (top > bottom + .5) together++;
   }
+  assert.ok(together >= 36, `${together} of 40`);
+});
+
+test('a clear answer takes two breaths, and an unclear one gets a third. Nobody needs a key', () => {
+  const strong = Array.from({ length: 30 }, (_, i) => play({ seed: i + 1, size: 7 })), still = Array.from({ length: 30 }, (_, i) => play({ seed: i + 1, size: 0 }));
+  for (const { events } of [...strong, ...still]) { assert.deepEqual(events.map(e => e[1]), ['told', 'done']); assert.ok(Math.abs(events[1][0] - events[0][0] - REVEAL) < .3); }
+  const took = p => p.events[0][0] - 1.5, two = 2 * BREATH + 2.5;
+  assert.ok(strong.filter(p => p.round.clear && took(p) < two).length >= 27, `${strong.filter(p => p.round.clear && took(p) < two).length} of 30 after two breaths`);
+  assert.ok(Math.min(...strong.map(took)) >= 2 * BREATH && Math.max(...still.map(took)) < 3 * BREATH + 2.5);
+});
+
+test('a heart that ignores the breath is almost never said to follow it', () => {
+  let claims = 0; for (let seed = 1; seed <= 100; seed++) if (play({ size: 0, seed }).round.clear) claims++;
+  assert.ok(claims <= 10, `${claims} of 100`);
 });
 
 test('a person who breathes in before the guide is compared with their own chest, or found with the guide', () => {
-  const { game } = play({ size: 7, delay: -1.8, until: 34 }), chest = t => guideAt(t + 2.2, game.from);
-  const own = game.look({ own: true, at: chest }), guide = game.look();
+  const chest = game => ({ own: true, at: t => guideAt(t + 2.2, game.from) }), { game } = play({ size: 7, delay: -1.8, until: 34, breath: chest });
+  const own = game.look(chest(game)), guide = game.look();
   assert.ok(own.like > .8 && own.late >= 0 && own.late <= 1, `${own.like} at ${own.late}`);
   assert.ok(guide.like > .8 && guide.late < -1, `${guide.like} at ${guide.late}`);
-  assert.deepEqual([own.own, guide.own], [true, false]);
-  assert.ok(own.strangerLike < own.like);
+  assert.deepEqual([own.own, guide.own, own.clear], [true, false, true]);
 });
 
-test('nothing else gives the answer away: side, brightness and size are the same for both', () => {
-  const left = Array.from({ length: 200 }, (_, seed) => play({ seed, until: .3 }).game.side).filter(s => s < 0).length;
-  assert.ok(left > 75 && left < 125, `${left} of 200 on the left`);
-  const tops = [[], []];
-  for (let seed = 1; seed <= 20; seed++) {
-    const { game } = play({ seed, until: 25 }), light = [0, 0], high = [0, 0];
-    for (let t = game.at - 6; t < game.at; t += 1 / 72) { game.flashes(t).forEach((f, i) => { light[i] = Math.max(light[i], f); }); [0, 1].forEach(i => { high[i] = Math.max(high[i], Math.abs(game.height(i, t))); }); }
-    assert.ok(Math.abs(light[0] - light[1]) < .06);
-    high.forEach((h, i) => tops[i].push(h));
-  }
-  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  assert.ok(Math.abs(mean(tops[0]) - mean(tops[1])) < .2, tops.map(mean).join(' and '));
-});
-
-test('the stranger is a real rhythm at your average pace, and does not breathe with you by chance', () => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const { game } = play({ seed, until: .3, level: seed % 3 }), line = paceLine(game.stranger);
-    assert.ok(follows(line, t => guideAt(t, game.from), game.from + 1, game.from + 3 * BREATH, 3).like < .6);
-    const pace = beats => (beats.at(-1) - beats[0]) / (beats.length - 1);
-    assert.ok(Math.abs(pace(game.stranger) / pace(game.hearts[0].beats) - 1) < .25);
-  }
-});
-
-test('an answer needs one whole breath, and lines that tell both hearts apart', () => {
-  const opens = who => { const { events } = play({ answer: game => game.side, until: 50, ...who }); return events[0][0] - 1.5; };
-  const moved = Array.from({ length: 30 }, (_, i) => opens({ seed: i + 1, size: 7 })), still = Array.from({ length: 30 }, (_, i) => opens({ seed: i + 1, size: 0 }));
-  assert.ok(Math.min(...moved, ...still) >= READY);
-  assert.ok(moved.filter(t => t < READY + 6).length >= 18, `soon for ${moved.filter(t => t < READY + 6).length} of 30`);
-  assert.ok(still.filter(t => t > READY + 6).length >= 15, `later for ${still.filter(t => t > READY + 6).length} of 30`);
-  assert.ok(Math.max(...still) < 3 * BREATH + .5, 'it must open at some time');
-});
-
-test('two right answers in a row bring a closer stranger, and a wrong one an easier one', () => {
-  const { game, events } = play({ answer: after(24) }), [, round] = events[0];
-  assert.deepEqual([round.right, round.level, game.level, game.rounds.length], [true, 0, 0, 1]);
-  game.open(NOW + 90, person().filter(b => b < NOW + 88), NOW + 88.5);
-  assert.equal(game.fair, false, 'a new round starts from zero');
-  game.fair = true;
-  game.answer(game.side, NOW + 90 + READY + 2);
-  assert.equal(game.level, 1);
-  assert.equal(play({ level: 1, answer: (g, now) => after(24)(g, now) && -g.side }).game.level, 0);
-  assert.equal(events[1][1], 'done');
-  assert.ok(Math.abs(events[1][0] - events[0][0] - REVEAL) < .3);
-});
-
-test('without an answer the round tells it by itself, so nobody needs the keys', () => {
-  const { events, game } = play({ until: 90 });
-  assert.deepEqual(events.map(e => e[1]), ['late', 'done']);
-  assert.equal(game.rounds.length, 0);
+test('a round of a saved ride lasts as long as it did', () => {
+  const beats = person(), game = new Lungs(), known = now => beats.filter(b => b <= now - LATE); let told = null;
+  game.open(NOW, known(NOW), NOW - LATE, { from: NOW + 1, until: NOW + 17 });
+  for (let now = NOW; now < NOW + 30; now += .1) if (game.tick(now, known(now), now - LATE, true) === 'told') told = now;
+  assert.ok(Math.abs(told - NOW - 17) < .2);
 });
 
 test('a short slip of the pulse changes nothing. When it is gone, the lungs wait and a new round begins with it', () => {
-  assert.equal(play({ clear: now => now < NOW + 10 || now > NOW + 12, until: 30 }).events.length, 0);
-  const { events, game } = play({ clear: now => now < NOW + 10 || now > NOW + 36, until: 60 });
+  assert.equal(play({ clear: now => now < NOW + 10 || now > NOW + 12, until: 20 }).events.length, 0);
+  const { events, game } = play({ clear: now => now < NOW + 10 || now > NOW + 36, until: 58 });
   assert.deepEqual(events.map(e => e[1]), ['lost', 'back']);
-  assert.ok(events[1][0] > 36 && events[1][0] < 38 && game.choosing);
+  assert.ok(events[1][0] > 36 && events[1][0] < 38 && game.breathing);
   assert.ok(Math.abs((game.from - NOW - 1.5) % BREATH) < 1e-6, 'the guide goes on without a jump');
-  assert.ok(!game.ready(game.since + READY - 1), 'the new round needs its own whole breath');
   assert.deepEqual(play({ clear: now => now < NOW + 10, until: 90 }).events.map(e => e[1]), ['lost', 'cancelled']);
 });
 
 test('losing the signal in the middle of a round never stops the app', () => {
-  // It once did: the camera said "too dark" while the answer was on the screen, and the window froze
-  for (const answer of [() => null, after(14)]) for (const lostAt of [5, 16, 22]) {
-    const { events, game } = play({ answer, end: now => now < NOW + lostAt ? now - LATE : -Infinity, clear: now => now < NOW + lostAt, until: 90 });
+  // It once did: the camera said "too dark" while the result was on the screen, and the window froze
+  for (const lostAt of [5, 16, 22, 26, 38]) {
+    const { events, game } = play({ end: now => now < NOW + lostAt ? now - LATE : -Infinity, clear: now => now < NOW + lostAt, until: 110 });
     assert.ok(events.length && !game.on);
-    for (const t of [NOW + lostAt, NOW + 80]) for (const i of [0, 1]) assert.ok(Number.isFinite(game.height(i, t)));
+    for (const t of [NOW + lostAt, NOW + 80]) assert.ok(Number.isFinite(game.height(t)));
   }
   // The same with the real clock of the app: a clear pulse for 40 seconds, and then nothing at all
-  const ride = new Ride(), game = new Lungs(random(5)), events = []; ride.clear(NOW);
+  const ride = new Ride(), game = new Lungs(), events = []; ride.clear(NOW);
   for (let now = NOW; now < NOW + 75; now += 1 / 30) {
     const wave = []; for (let k = 0; k < 2 && now < NOW + 40; k++) wave.push({ t: now - 1.1 + k / 60, v: Math.max(0, Math.cos(2 * Math.PI * (now + k / 60) / .8)) ** 6, confidence: 99 });
     if (wave.length) ride.take({ type: 'pulse', now, rate: Math.round(now * 30) % 30 ? [] : [{ t: now - 1.5, v: 75, confidence: 99, stable: true }], wave }, now);
@@ -176,51 +136,39 @@ test('losing the signal in the middle of a round never stops the app', () => {
   assert.ok(game.waiting && Number.isFinite(ride.clock.knownUntil) && ride.clock.known.length > 40);
 });
 
-test('without a clear pulse you arrive and breathe, and the round begins when the pulse is there', () => {
-  const beats = person({ size: 6 }), game = new Lungs(random(2)), known = now => beats.filter(b => b <= now - LATE), events = [];
+test('without a clear pulse you arrive and breathe, and the light begins when the pulse is there', () => {
+  const beats = person({ size: 6 }), game = new Lungs(), known = now => beats.filter(b => b <= now - LATE), events = [];
   game.enter(NOW, [], -Infinity, false);
-  assert.ok(game.on && game.waiting && !game.choosing && game.lights(NOW + 3).lines === 0);
+  assert.ok(game.on && game.waiting && !game.breathing && game.lights(NOW + 3).lines === 0 && Number.isNaN(game.pace()));
   for (let now = NOW; now < NOW + 30; now += .1) { const event = game.tick(now, now < NOW + 20 ? [] : known(now), now < NOW + 20 ? -Infinity : now - LATE, now > NOW + 20); if (event) events.push(event); }
   assert.deepEqual(events, ['back']);
-  assert.equal(game.answer(1, NOW + 25), null);
 });
 
-test('every breath is counted, and only a clear wave is called one', () => {
-  const strong = play({ size: 7, answer: after(37) }).events[0][1], none = play({ size: 0, seed: 4, answer: after(37) }).events[0][1];
-  assert.deepEqual([strong.breaths, strong.count], [3, 3]);
-  assert.match(breathWords(strong)[1], /^With each breath in it sped up, from about \d+ to \d+ beats per minute\.$/);
-  assert.match(breathWords({ ...none, like: .2 })[1], /did not clearly follow your breath this time\. That is common/);
-  assert.match(breathWords({ ...strong, breaths: 1, count: 1 })[1], /^With your breath in it sped up/);
-  assert.match(breathWords({ ...strong, count: 1, breaths: 3 })[1], /^In 1 of 3 breaths/);
-  let claims = 0; // a heart that ignores the breath can still look like it by chance. It must be rare over three breaths
-  for (let seed = 1; seed <= 100; seed++) if (/sped up/.test(breathWords(play({ size: 0, seed, answer: after(37), until: 41 }).events[0][1])[1])) claims++;
-  assert.ok(claims <= 14, `${claims} of 100`);
+test('the number next to the light is a pace that was measured', () => {
+  const { game, beats } = play({ until: 20 }), gaps = beats.filter(b => b <= game.at - LATE).slice(-5).map((b, i, a) => i ? 60 / (b - a[i - 1]) : null).slice(1);
+  assert.ok(game.pace() >= Math.min(...gaps) - .5 && game.pace() <= Math.max(...gaps) + .5, `${game.pace()} among ${gaps.map(Math.round)}`);
 });
 
-test('the words fit whose heart it is, and only a chest that is seen right now is called live', () => {
-  assert.equal(askBreath(1, 'Your', 'live')[1], 'The blue line is your breath, live. The walls move with it.');
-  assert.match(askBreath(1, 'Their', 'saved').join(' '), /Which gold line follows their breath\? The blue line is their breath\./);
-  assert.match(askBreath(1)[1], /shows how to breathe/);
-  assert.match(askBreath(1, 'The')[1], /simulated breath/);
-  assert.match(askBreath(7)[1], /^Breathing in speeds your heart up/);
-  assert.match(askBreath(READY + 1, 'The')[1], /One more breath/);
-  assert.match(askBreath(READY + 1, 'The', 'guide', true)[1], /rises and falls with the blue one: ← or →/);
+test('the words say what is happening, and only a chest that is seen right now is called live', () => {
+  assert.deepEqual(breatheWords(1, 'Your', 'live'), ['Breathing in speeds your heart up. Watch the light climb.', 'The walls open with your real breath, seen by the camera.']);
+  assert.deepEqual(breatheWords(7, 'Their', 'saved'), ['Breathing out slows their heart down. Watch the light sink.', 'The walls open with their real breath.']);
+  assert.match(breatheWords(1)[1], /show how to breathe/);
+  assert.match(breatheWords(BREATH + 1, 'The').join(' '), /the simulated heart up\. .* answers a moment later/);
   assert.match(waitWords(true, '', 'Your', 'live').join(' '), /lost your pulse, but I still see your breath\. .*25 seconds/);
   assert.equal(waitWords(true, 'Too dark. Face a lamp or a window.')[1], 'Too dark. Face a lamp or a window.');
   assert.doesNotMatch(waitWords(false, '')[0], /lost/);
-  assert.equal(breathWords({ right: true, breaths: 0 }, 'Their')[0], 'Yes. That is their heart.');
-  assert.equal(breathWords({ breaths: 0 })[0], 'This one is your heart.');
-  assert.equal(breathsWords([]), '');
-  assert.match(breathsWords([{ right: true, own: true, measured: 25, breaths: 2, count: 2, like: .9, low: 61.6, high: 74.4 }, { right: false, own: true, measured: 25, breaths: 2, count: 0, like: .1, low: 66, high: 67 }]), /^Breathing in took your heart from about 62 to 74 beats per minute\. $/);
+  assert.deepEqual(toldWords({ clear: true, low: 74.6, high: 97.6 }), ['You just moved your own heart with your breath.', 'Breathing in took it from about 75 to 98 beats per minute.']);
+  assert.deepEqual(toldWords({ clear: false, low: 80, high: 82, slowest: 71.8, fastest: 101.2 }), ['Your heart went between 72 and 101 beats per minute.', 'This time it did not clearly follow your breath. That is common. Slower breaths help.']);
+  assert.equal(toldWords({ clear: false, slowest: Infinity, fastest: -Infinity })[0], 'Your heart kept its pace.');
+  assert.equal(breathsWords([{ clear: false, low: 60, high: 90 }]), '');
+  assert.equal(breathsWords([{ clear: true, low: 61.6, high: 74.4 }, { clear: true, low: 70, high: 75 }]), 'Breathing in took your heart from about 62 to 74 beats per minute. ');
 });
 
-test('both notes of the lungs sound once per heartbeat, each on its side', () => {
-  const beats = person(), game = new Lungs(random(3)), known = now => beats.filter(b => b <= now - LATE), heard = { [-1]: 0, 1: 0 };
+test('one note sounds for every heartbeat', () => {
+  const beats = person(), game = new Lungs(), known = now => beats.filter(b => b <= now - LATE); let heard = 0;
   game.open(NOW, known(NOW), NOW - LATE);
-  for (let now = NOW; now < NOW + 20; now += 1 / 60) { game.tick(now, known(now), now - LATE, true); for (const s of game.sounds(now)) heard[s.side]++; }
-  const between = (list, a, b) => list.filter(t => t > a && t <= b).length;
-  assert.ok(Math.abs(heard[game.side] - between(beats, NOW - game.late, NOW + 20 - game.late)) <= 1);
-  assert.ok(Math.abs(heard[-game.side] - between(game.stranger, NOW - game.late, NOW + 20 - game.late)) <= 1);
+  for (let now = NOW; now < NOW + 20; now += 1 / 60) { game.tick(now, known(now), now - LATE, true); heard += game.sounds(now).length; }
+  assert.ok(Math.abs(heard - beats.filter(t => t > NOW - game.late && t <= NOW + 20 - game.late).length) <= 1);
 });
 
 const trace = (f, end = NOW + 30) => { const c = new Chest(), s = []; for (let t = NOW - 12; t < end; t += .033) s.push({ t, v: f(t) }); c.add(s); return c; };
@@ -253,9 +201,4 @@ test('which way the chest goes: up with a breath in, unless it clearly fits the 
   assert.equal(new Chest().match(NOW, NOW + 30).like, 0);
   assert.ok(Number.isNaN(new Chest().level(NOW)));
   assert.equal(trace(t => t, NOW + 5).match(NOW, NOW + 30).like, 0); // it stopped long ago
-});
-
-test('strangers are whole numbers of milliseconds that a heart can beat', () => {
-  assert.deepEqual(LEVELS.map(people => Object.keys(people).length), [5, 4, 3]);
-  for (const gaps of [AT_REST, SLOW.far, SLOW.near].flatMap(Object.values)) assert.ok(gaps.length === 170 && gaps.every(g => Number.isInteger(g) && g > 400 && g < 1400));
 });

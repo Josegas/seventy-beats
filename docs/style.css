@@ -60,12 +60,12 @@ body.two #two { opacity: 1; visibility: visible; transition: opacity .5s ease; }
 #two h2 { font-size: max(22px, 3.8vh); }
 #two p { margin-top: .5vh; font-size: max(16px, 2.4vh); opacity: .85; }
 #two-picks { display: flex; justify-content: center; gap: 9vw; margin-top: 2vh; font-size: max(15px, 2vh); }
-body.two.told #two-picks, body.two.soon #two-picks { visibility: hidden; }
+body.two.told #two-picks, body.air #two-picks { visibility: hidden; }
 /* In the lungs these words lead your breath: they grow and shrink with it. The walls follow your chest */
 #two #breathe { position: fixed; top: 13vh; left: 0; right: 0; font-size: max(30px, 7vh); font-weight: 200; letter-spacing: .05em; visibility: hidden; }
 body.air #two #breathe { visibility: visible; }
 body.two #caption, body.two #keys, body.two #mirror { opacity: 0; }
-/* Without a pulse you need to see yourself, away from the lines */
+/* Without a pulse you need to see yourself */
 body.two.lost #mirror { opacity: 1; transform: translate(calc(48.6vw - 38vh), -38vh) scale(.42); }
 body.two #lap, body.two #pulse, body.two #panel, body.two #hearts { opacity: 0; visibility: hidden; }
 /* Your pulse now, your calm pulse, and the line of the whole ride */

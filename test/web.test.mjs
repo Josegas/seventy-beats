@@ -1,6 +1,7 @@
 // The web page: same code as the app, and nothing private inside.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -48,4 +49,11 @@ test('the shared ride goes around the body twice, on time', () => {
   const { pushes, onTime } = live.score();
   assert.equal(lap.times.length, 2);
   assert.ok(pushes > 110 && onTime / pushes > .92, `${onTime} of ${pushes}`);
+});
+
+test('every script can be read: a mistake in one of them would leave the window empty', async () => {
+  const src = new URL('../src/', import.meta.url).pathname, scripts = files(src).filter(f => f.endsWith('.js'));
+  assert.ok(scripts.length > 20);
+  const wrong = await Promise.all(scripts.map(f => new Promise(done => execFile(process.execPath, ['--check', path.join(src, f)], (error, out, trouble) => done(error ? `${f}: ${trouble}` : '')))));
+  assert.deepEqual(wrong.filter(Boolean), []);
 });

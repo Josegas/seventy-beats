@@ -6,12 +6,12 @@ import { createRequire } from 'node:module';
 const { Framing, compose, viewFor, WIDTH, HEIGHT } = createRequire(import.meta.url)('../src/framing.js');
 const WIDE = 640, TALL = 480, FPS = 30;
 const place = (face, { scale, x, y }, height = HEIGHT) => ({ x: (scale * face.x + x) / WIDTH, y: (scale * face.y + y) / height, size: scale * face.size / height });
-// The limits of the real one, measured by sliding a picture until it complained: the whole face inside the frame, and room for
-// the chest, a bit more than one face, under the chin. It gives one reason at a time, and no face points until the place is right.
+// The limits of the real one, measured by sliding and growing a picture until it complained: the whole face inside the frame, and
+// room for the chest under the chin. It gives one reason at a time, and no face points until the place is right.
 function verdict(face, view, height) {
   const { x, y, size } = place(face, view, height);
-  const room = (1 - y) / size - .5, half = .45 * size * (height ?? HEIGHT) / WIDTH;
-  return size > .5 ? 13 : size < .12 ? 14 : Math.abs(x - .5) + half > .5 ? 3 : y - size / 2 < 0 ? 15 : room < .3 ? 16 : room < 1.15 ? 7 : 0;
+  const room = 1 - y - size / 2, half = .45 * size * (height ?? HEIGHT) / WIDTH;
+  return size > .5 ? 13 : size < .12 ? 14 : Math.abs(x - .5) + half > .5 ? 3 : y - size / 2 < 0 ? 15 : room < .3 * size ? 16 : room < .12 + .6 * size ? 7 : 0;
 }
 const points = ({ x, y, size }, v) => [-1, 1].map(s => ({ x: v.scale * (x + s * .4 * size) + v.x, y: v.scale * (y + s * .5 * size) + v.y }));
 // Runs the camera and says what SmartSpectra answered to every frame, one frame later
@@ -78,12 +78,31 @@ test('the picture goes into the frame without changing a pixel, also when a part
 });
 
 test('a near face is drawn smaller and a far one bigger, always in a frame of the same size', () => {
-  const large = picture(WIDE, TALL), near = viewFor({ x: 330, y: 260, size: 320 }), far = viewFor({ x: 330, y: 200, size: 70 });
-  assert.ok(near.scale < .6 && far.scale > 2);
-  for (const view of [near, far]) {
-    const frame = compose(large, WIDE, TALL, view), middle = at(frame, WIDTH, WIDTH / 2, Math.round(.36 * HEIGHT)) - 1;
+  const near = viewFor({ x: 330, y: 260, size: 400 }), far = viewFor({ x: 330, y: 200, size: 70 });
+  assert.ok(near.scale < .8 && far.scale > 2);
+  for (const [view, y] of [[near, 260], [far, 200]]) {
+    const dot = Buffer.alloc(WIDE * TALL * 4, 0); // a white square of 9 pixels where the face is
+    for (let row = y - 4; row <= y + 4; row++) for (let column = 326; column <= 334; column++) dot.fill(255, (row * WIDE + column) * 4, (row * WIDE + column) * 4 + 4);
+    const frame = compose(dot, WIDE, TALL, view);
     assert.equal(frame.length, WIDTH * HEIGHT * 4);
-    assert.ok(Math.abs(middle % WIDE - 330) < 3 && Math.abs(Math.floor(middle / WIDE) - (view === near ? 260 : 200)) < 3, 'the face is not in its place');
+    assert.ok(frame[(Math.round(.36 * HEIGHT) * WIDTH + WIDTH / 2) * 4] > 200, 'the face is not in its place');
   }
-  assert.equal(viewFor({ x: 320, y: 240, size: 150 }).scale, 1, 'a usual face must keep its own pixels');
+  for (const size of [120, 150, 220, 300]) assert.equal(viewFor({ x: 320, y: 240, size }).scale, 1, 'a usual face must keep its own pixels');
+});
+
+test('a smaller picture uses every pixel of the camera, and each one counts the same', () => {
+  const view = { scale: .539, x: 134, y: 148 }, sum = f => { let s = 0; for (let i = 1; i < f.length; i += 4) s += f[i]; return s; };
+  const flat = Buffer.alloc(WIDE * TALL * 4, 90), plain = compose(flat, WIDE, TALL, view), base = sum(plain);
+  assert.ok(plain.subarray((300 * WIDTH + 200) * 4, (300 * WIDTH + 260) * 4).every((v, i) => v === (i % 4 === 3 ? 255 : 90)), 'a flat color stays flat');
+  const adds = [];
+  for (let k = 0; k < 40; k++) { // four neighbors by four, a bit brighter: the same total wherever they are
+    const f = Buffer.from(flat), x = 100 + 11 * k, y = 60 + 9 * k; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) f[((y + r) * WIDE + x + c) * 4 + 1] += 100;
+    adds.push(sum(compose(f, WIDE, TALL, view)) - base);
+  }
+  const right = 1600 * .539 ** 2; assert.ok(adds.every(a => Math.abs(a - right) < .02 * right), `${Math.min(...adds)} to ${Math.max(...adds)}, not ${right.toFixed(0)}`);
+});
+
+test('a near person keeps the full size as soon as SmartSpectra accepts it', () => {
+  const { views, codes, solved } = run(() => ({ x: 345, y: 206, size: 294 }), 20); // the fourteenth ride, where it was drawn at half the size
+  assert.ok(views.every(v => v.scale === 1) && solved < .5 && codes.slice(30).every(c => c === 0));
 });

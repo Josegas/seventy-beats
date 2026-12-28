@@ -6,11 +6,11 @@ const FOLDER = path.join(__dirname, '..', 'sessions'); // ignored by Git
 // Notes for the tests with a person: a beat they feel, a moment, the picture and sound off or on, and a round of counting.
 const NOTES = ['tap', 'mark', 'blind', 'see', 'round', 'end'];
 
-// right: 1 or 0, -1 without an answer, -2 when the pulse was lost. like: how well the heart followed the breath, from -1 to 1, and how much later.
-// low and high: its pace with empty and with full lungs. followed: in how many of the whole breaths it went faster while full.
-// own: 1 when both hearts were compared with the person's own chest, 0 with the guide. chest: how well the chest followed the guide, and how much later.
-// strangerLike: how well the stranger's heart fitted that breath by chance
-const BREATH_COLUMNS = ['since', 'firstBreath', 'seconds', 'right', 'level', 'like', 'secondsLate', 'low', 'high', 'breaths', 'followed', 'chestLike', 'chestLate', 'own', 'strangerLike'];
+// One slow breathing round in the lungs. result: 1 when the heart clearly followed the breath, 0 when not, -2 when the pulse was lost.
+// like: how well it followed, from -1 to 1, and how much later. low and high: its pace with empty and with full lungs.
+// followed: in how many of the whole breaths it went faster while full. own: 1 when the heart was compared with the person's own chest,
+// 0 with the guide. chest: how well the chest followed the guide, and how much later.
+const BREATH_COLUMNS = ['since', 'firstBreath', 'seconds', 'result', 'like', 'secondsLate', 'low', 'high', 'breaths', 'followed', 'chestLike', 'chestLate', 'own'];
 
 class Recording {
   constructor(now) { this.start = now; this.packets = []; this.checks = []; this.fps = []; this.light = []; this.views = []; this.pushes = []; this.notes = []; this.rounds = []; this.breaths = []; this.glow = null; this.score = null; }

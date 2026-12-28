@@ -117,7 +117,7 @@ test('the movement of the chest reaches the window and the session as numbers, a
   sdk.metrics({ breathing: { upperTrace: [{ timestamp: (now - .5) * 1e6, value: -1.25, stable: true }, { timestamp: (now - .4) * 1e6, value: -1.5, stable: false }] } });
   const message = sent.findLast(m => m.type === 'pulse');
   assert.deepEqual([message.rate, message.wave, message.chest.map(c => c.v)], [[], [], [-1.25, -1.5]]);
-  camera.addBreath(now + 10, now + 11.5, 25.5, 1, 0, .91, .75, 62.1, 74.4, 2, 2, .95, -.5, 1, .2);
+  camera.addBreath(now + 10, now + 11.5, 25.5, 1, .91, .75, 62.1, 74.4, 2, 2, .95, -.5, 1);
   const saved = JSON.parse(JSON.stringify(camera.session.recording));
   assert.deepEqual(saved.packets[0].chest.map(c => c.slice(1)), [[-1.25, 0, 1], [-1.5, 0, 0]]);
   assert.equal(saved.breaths[0].length, saved.columns.breaths.length);

@@ -51,13 +51,13 @@ export class HeartSound {
     this.thump(now + Math.min(.32, Math.max(.18, .38 * period)), 118, 64, .5);
   }
 
-  // One heartbeat in the lungs: a soft note in the ear of its side, higher when that heart is faster.
-  // side: -1 left, 1 right. height: from -1, its slowest, to 1, its fastest
-  note(side, height) {
+  // One heartbeat in the lungs: a soft note, higher when the heart is faster. So you hear your breath move it with closed eyes.
+  // height: from -1, its slowest, to 1, its fastest
+  note(height) {
     const c = this.c, now = c.currentTime, step = SCALE[Math.round((Math.min(1.2, Math.max(-1.2, height)) + 1.2) / 2.4 * (SCALE.length - 1))], pitch = 220 * 2 ** (step / 12);
-    const g = new GainNode(c, { gain: 0 }), ear = new StereoPannerNode(c, { pan: .85 * side });
+    const g = new GainNode(c, { gain: 0 });
     g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.3, now + .008); g.gain.setTargetAtTime(0, now + .02, .16);
-    g.connect(ear).connect(this.out);
+    g.connect(this.out);
     for (const [times, level] of [[1, 1], [2, .28]]) { const o = new OscillatorNode(c, { frequency: pitch * times }), part = new GainNode(c, { gain: level }); o.connect(part).connect(g); o.start(now); o.stop(now + 1.2); }
   }
 
