@@ -39,7 +39,7 @@ const epoch = () => Date.now() / 1000; // same clock as the SDK. performance.now
 const MODES = {
   ask: { label: '', leave: '', keys: '' },
   simulated: { label: 'SIMULATED', leave: 'Back', keys: 'Space: one beat  ·  1: 70 per minute  ·  2: 105 per minute  ·  0: stop the heart  ·  L: lungs  ·  G: two hearts  ·  D: numbers  ·  F: full screen  ·  Esc: back' },
-  live: { label: 'LIVE', leave: 'Turn camera off', keys: 'L: breathe in the lungs  ·  G: more rounds by ear  ·  F: full screen  ·  Esc: turn camera off' },
+  live: { label: 'LIVE', leave: 'Turn camera off', keys: 'L: breathe in the lungs  ·  G: more rounds by ear, G again to stop  ·  F: full screen  ·  Esc: turn camera off' },
   replay: { label: 'REPLAY', leave: 'Back', keys: 'G: two hearts  ·  D: numbers  ·  F: full screen  ·  Esc: back' },
 };
 // The closest stranger means something only after a few rounds
@@ -476,7 +476,7 @@ addEventListener('keydown', e => {
     if (hearts.choosing) motion.glide(false, clock());
     if (hearts.phase !== 'off') hearts.phase = 'off';
     game = game === 'open' && !waiting ? 'off' : 'open';
-    gameNote = { t: clock(), key: true, words: game === 'off' ? 'Two hearts is off.' : waiting || mode === 'live' && !ride.riding(epoch()) ? 'Two hearts is on. It starts when your pulse is clear.' : 'Two hearts: a new round after every answer.' };
+    gameNote = { t: clock(), key: true, words: game === 'off' ? 'Two hearts is off.' : waiting || mode === 'live' && !ride.riding(epoch()) ? 'Two hearts is on. It starts when your pulse is clear.' : 'Two hearts: a new round after every answer. Press G again to stop.' };
     return;
   }
   if (e.key.toLowerCase() === 'h' && mode === 'live') {
