@@ -14,6 +14,7 @@ import { TwoHearts, askWords, answerWords, heartsWords } from './two-hearts.js';
 import { Lungs, breatheWords, waitWords, toldWords, breathsWords } from './lungs.js';
 import { WIDE, Chest, BREATH, guideAt, breathingIn } from './breath.js';
 import { drawPace } from './trails.js';
+import { chooseStretch, beatsOf as beatsFor, portraitWords, drawPortrait } from './portrait.js';
 import { Replay } from './replay.js';
 import { VALIDATION, problem } from './words.js';
 
@@ -46,11 +47,28 @@ function foundWords() {
   const { right, of, closest } = hearts.score();
   return heartsWords({ right, of, closest: of > 2 ? closest : null }, heard(), allByFeel()) + breathsWords(lungs.rounds, whose());
 }
+let steps = [], airs = []; // for the picture at the end: every push, and every round in the lungs
 let mode = 'ask', replay = null, leaving = false, pulseAt = -Infinity;
 // On the web page the saved ride belongs to someone else, so the words change from "your" to "their"
 const whose = () => mode === 'simulated' ? 'The' : mode === 'replay' && window.camera.web ? 'Their' : 'Your';
 const reword = text => whose() === 'Their' ? text.replace(/^Hold still\. /, '').replaceAll('your', 'their').replaceAll('Your', 'Their') : text;
+// The picture of a ride with a real heart: only the heartbeats that the camera measured. It is saved only if the person says so
+const stretch = () => mode === 'simulated' ? null : beatsFor(ride.clock.seen, steps, chooseStretch(steps, airs), lungs.weights);
+function showPortrait(from) {
+  const beats = from === 'ask' ? null : stretch();
+  $('portrait').hidden = !beats;
+  if (!beats) return;
+  const words = portraitWords(beats, chooseStretch(steps, airs).air?.round, whose(), from === 'live' && window.camera.web ? 'the web page' : 'SmartSpectra');
+  drawPortrait($('picture'), beats, words);
+  $('picture').setAttribute('aria-label', words.join(' '));
+}
+$('save-picture').addEventListener('click', () => $('picture').toBlob(blob => {
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = 'my-seventy-beats.png'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}));
 function setMode(name, { trouble = '', result = '' } = {}) {
+  if (name === 'ask') showPortrait(mode); else { steps = []; airs = []; finished = false; $('portrait').hidden = true; }
   mode = name;
   document.body.classList.remove(...Object.keys(MODES));
   document.body.classList.add(name);
@@ -176,7 +194,7 @@ function updateLungs(t, e, dt) {
     // Which way the trace goes with a breath in is checked once per round, after one whole breath
     if (lungs.breathed(now) && checkedAt !== lungs.from && kind !== 'guide') { checkedAt = lungs.from; chest.up = chest.match(lungs.from, now).up; }
     const breath = breathOf(now), event = lungs.tick(now, mine, end, clear, breath);
-    if (event === 'told') { keepLungs(lungs.round, +lungs.round.clear); say(toldWords(lungs.round, whose())); }
+    if (event === 'told') { airs.push({ from: lungs.from, to: now, round: lungs.round }); keepLungs(lungs.round, +lungs.round.clear); say(toldWords(lungs.round, whose())); }
     if (event === 'lost') { keepLungs(lungs.look(breath), -2); if (mode === 'replay') { lungs.phase = 'off'; motion.glide(false, t); } }
     if (event === 'cancelled') gameNote = { t, words: 'The pulse did not come back. The ride goes on.' };
     if (event === 'done' && mode !== 'replay') gameNote = { t, words: 'Press L to breathe here again.' };
@@ -352,13 +370,16 @@ async function startReplay() {
 $('replay').addEventListener('click', () => { $('replay').blur(); sound.wake(); startReplay(); });
 
 // ---------- simulated heart
+let finished = false;
 let bpm = 0, next = Infinity, first = null, last = -Infinity, gap = null;
 
 function beat(t) {
   gap = t - last < 1.5 ? t - last : null;
   if (!lungs.on && (!hearts.choosing || audible())) sound.beat(gap ?? undefined, motion.lift, hearts.choosing);
   motion.beat(t);
-  if (motion.held === null) lap.push(t); // the lap waits while two hearts beat
+  const whole = motion.held === null && lap.push(t); // the lap waits while two hearts beat
+  if (mode !== 'simulated') steps.push({ t: epoch(), beat: lap.beat, counted: motion.held === null });
+  if (whole) finished = !!stretch();
   if (mode === 'simulated') { made.push(t); while (made[0] < t - 60) made.shift(); }
   if (t - last > 6) first = t;                  // the heart comes back after a long silence
   last = t;
@@ -415,7 +436,10 @@ function updatePulse(t, e, dt) {
   $('calm').textContent = pulse.calm === null ? '' : `calm: ${Math.round(pulse.calm)}`;
   drawTrail($('trail'), pulse, t);
 }
-const lapDone = t => t - lap.doneAt < 6 ? lapWords(lap.times.at(-1)) : t - lap.doneAt < 13 ? foundWords().trim() : '';
+function lapDone(t) {
+  const s = t - lap.doneAt;
+  return s < 6 ? lapWords(lap.times.at(-1)) : s < 12 && foundWords().trim() || (s < 20 && finished ? mode === 'replay' ? 'At the end you will see a picture of these heartbeats.' : 'Your heartbeats made a picture. Turn the camera off to see it.' : '');
+}
 let shown = '';
 function setCaption(text) {
   if (text === shown) return;

@@ -9,6 +9,10 @@ In the lungs you take control. Breathe in and your heart speeds up: your light c
 
 ![Inside the lungs: a gold line rises and falls with each breath, and the light is the heart](images/lungs.jpg)
 
+At the end you get a picture made by your heartbeats: one red cell for each beat that the camera measured, clockwise, farther out when your heart was faster. In this one, the waves on the left are three slow breaths.
+
+![A ring of 104 red cells joined by a gold line. On the left the line makes three big waves. The text says: My breath moved it from about 72 to 98 beats per minute](images/heart-picture.jpg)
+
 The pulse and the breath come from an ordinary webcam, read by the [Presage SmartSpectra SDK](https://smartspectra.presagetech.com/docs/nodejs).
 
 **[Ride your own heartbeat in your browser](https://josegas.github.io/seventy-beats/)**: no key and nothing to install. The page has a small pulse reader of its own, and your video never leaves the tab. The app reads better: SmartSpectra finds more people and sees your breath ([both measured](RESULTS.md#the-web-page-without-smartspectra)). No webcam? The page also has a real SmartSpectra ride, saved as numbers.
@@ -111,7 +115,7 @@ The web page lives in `docs/`, made from the app's own code with `npm run web`. 
 - The camera stays off until you press **Turn on my camera**. The button to turn it off is always on screen.
 - Video is processed on your computer. This app does not save it or send it. A hidden window opens the camera and hands each frame to the main process, which places it and gives it to SmartSpectra. The window you see gets numbers and, only while it shows you, a small picture that is drawn and forgotten. Until the first pulse it also gets the average color of 80 by 60 parts of the picture, kept for 14 seconds in memory to find the glow.
 - Each camera session is saved on your computer, in `sessions/`, as numbers only: time, pulse, confidence, pulse wave, breath, camera speed, camera warnings, how bright your face was, where the picture was placed, pushes, test keys, your answers in the game, how clear the glow was, and score. No images and no name. Git ignores that folder. Delete a file, or the whole folder, to erase it.
-- The web page is the same window. If you turn on your camera there, a small reader in the page (`src/renderer/reader.js`, not SmartSpectra) finds your face and looks at the color of its skin. Nothing is saved, and the page's own rules do not let it connect to anything. If your face is burned white, it lowers the exposure of your camera, and gives it back when you turn it off. Its one real ride was shared on purpose by the person who made it: pulse, confidence, pulse wave and breath, with no date, name or image.
+- The web page is the same window. If you turn on your camera there, a small reader in the page (`src/renderer/reader.js`, not SmartSpectra) finds your face and looks at the color of its skin. Nothing is saved unless you press **Save this picture** at the end, and the page's own rules do not let it connect to anything. If your face is burned white, it lowers the exposure of your camera, and gives it back when you turn it off. Its one real ride was shared on purpose by the person who made it: pulse, confidence, pulse wave and breath, with no date, name or image.
 - SDK telemetry is off. The SDK still contacts Presage to check the key and count camera time.
 
 ## Credits

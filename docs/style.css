@@ -13,7 +13,7 @@ button.main:hover { background: #ffd47a; }
 button:disabled { opacity: .55; cursor: default; }
 
 /* Permission screen */
-#ask { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: center; gap: .95em; box-sizing: border-box; padding: 0 max(6vw, 24px) 3vh; background: linear-gradient(90deg, rgba(6, 1, 1, .94) 0 55%, rgba(6, 1, 1, .55) 80%, rgba(6, 1, 1, .2)); font-size: max(15px, 2vh); line-height: 1.5; }
+#ask { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: safe center; overflow-y: auto; gap: .95em; box-sizing: border-box; padding: 0 max(6vw, 24px) 3vh; background: linear-gradient(90deg, rgba(6, 1, 1, .94) 0 55%, rgba(6, 1, 1, .55) 80%, rgba(6, 1, 1, .2)); font-size: max(15px, 2vh); line-height: 1.5; }
 body.ask #ask { display: flex; }
 #ask > * { margin: 0; max-width: 50em; }
 #ask h1 { font-size: 2.3em; font-weight: 600; line-height: 1.15; text-wrap: balance; }
@@ -30,6 +30,15 @@ body.ask #ask { display: flex; }
 #key { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; padding: .8em 1em; border-left: 3px solid #ffc34d; background: rgba(70, 40, 6, .5); }
 #key label { flex-basis: 100%; }
 #key input { flex: 1 1 14em; width: auto; height: auto; padding: .6em .8em; font: inherit; color: inherit; background: rgba(6, 1, 1, .7); border: 1px solid rgba(246, 231, 218, .45); border-radius: .5em; }
+/* The picture of the ride: beside the words, or above them on a small screen */
+#portrait { width: min(100%, 60vh); }
+#portrait[hidden] { display: none; }
+#portrait canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: .8em; box-shadow: 0 0 0 1px rgba(255, 195, 77, .35), 0 1.5em 4em rgba(0, 0, 0, .6); }
+#portrait figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6em 1em; margin-top: .8em; }
+@media (min-width: 1000px) {
+  #portrait { position: absolute; right: 4vw; top: 50%; transform: translateY(-50%); width: min(40vw, 78vh); }
+  #ask:has(#portrait:not([hidden])) > :not(#portrait) { max-width: min(50em, 44vw); }
+}
 #problem { padding: .7em 1em; border-left: 3px solid #ff7a5c; background: rgba(90, 16, 10, .55); }
 
 /* While riding */

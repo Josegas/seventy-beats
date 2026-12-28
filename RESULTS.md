@@ -353,6 +353,11 @@ Made by other participants with the SDK, and played through this app:
 - With a noisy signal the pushes only follow the pulse rate. That is why the app must earn the sentence: a clear pulse, and 4 of its last 6 checked pushes on time.
 - The "true" beats of these recordings are the peaks of SmartSpectra's own wave, found afterwards. They are not an ECG.
 
+### The picture at the end
+
+It has only heartbeats that the camera measured, never the predicted pushes, and a lost pulse leaves a hole. It needs 40 of them. The line about the breath appears only when the round in the lungs was clear, the same rule as on screen.
+Checked in hidden windows: the saved ride to its end (115 cells, on the RTX 3050), the same ride left after 72 seconds on a screen the size of a phone (70 cells), and a recorded person as a pretend webcam for 80 seconds, read by the page (72 cells, on the Intel card). Not tried yet with a real person in front of the camera.
+
 ### Speed
 
 Full screen on a laptop with an RTX 3050 and a 144 Hz screen: 72 frames per second, held on purpose, with 95% of the frames under 14 ms.
