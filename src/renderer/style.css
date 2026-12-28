@@ -13,15 +13,18 @@ button.main:hover { background: #ffd47a; }
 button:disabled { opacity: .55; cursor: default; }
 
 /* Permission screen */
-#ask { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: safe center; overflow-y: auto; gap: .95em; box-sizing: border-box; padding: 0 max(6vw, 24px) 3vh; background: linear-gradient(90deg, rgba(6, 1, 1, .94) 0 55%, rgba(6, 1, 1, .55) 80%, rgba(6, 1, 1, .2)); font-size: max(15px, 2vh); line-height: 1.5; }
+#ask { position: fixed; inset: 0; display: none; flex-direction: column; justify-content: safe center; overflow-y: auto; gap: .95em; box-sizing: border-box; padding: 0 max(6vw, 24px) 3vh; background: linear-gradient(90deg, rgba(6, 1, 1, .92) 0 48%, rgba(6, 1, 1, .42) 74%, rgba(6, 1, 1, 0)); font-size: max(15px, 2vh); line-height: 1.5; }
 body.ask #ask { display: flex; }
 #ask > * { margin: 0; max-width: 50em; }
-#ask h1 { font-size: 2.3em; font-weight: 600; line-height: 1.15; text-wrap: balance; }
-#ask ul { padding: 0; list-style: none; display: grid; gap: .5em; }
+#ask h1 { font-size: 3.7em; font-weight: 300; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+#ask h1 + p { max-width: 40em; font-size: 1.14em; }
+/* What to know before you turn it on: two quiet columns */
+#ask ul { padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1em 2.2em; margin-block: .3em; font-size: .92em; }
+#ask li { padding-top: .7em; border-top: 1px solid rgba(255, 195, 77, .3); }
 #ask li b { color: #ffc34d; font-weight: 600; }
 #ask li a { color: inherit; }
 #ask code { font: .92em ui-monospace, monospace; }
-#ask .buttons { display: flex; flex-wrap: wrap; gap: .8em; margin-top: .4em; }
+#ask .buttons { display: flex; flex-wrap: wrap; gap: .8em; max-width: 58em; margin-top: .4em; }
 #ask .tip { opacity: .8; }
 #ask label { display: flex; align-items: center; gap: .6em; cursor: pointer; }
 #ask input { width: 1.2em; height: 1.2em; margin: 0; accent-color: #ffc34d; }
@@ -38,6 +41,8 @@ body.ask #ask { display: flex; }
 @media (min-width: 1000px) {
   #portrait { position: absolute; right: 4vw; top: 50%; transform: translateY(-50%); width: min(40vw, 78vh); }
   #ask:has(#portrait:not([hidden])) > :not(#portrait) { max-width: min(50em, 44vw); }
+  #ask:has(#portrait:not([hidden])) h1 { font-size: 2.3em; }
+  #ask:has(#portrait:not([hidden])) h1 + p { display: none; } /* they just did it */
 }
 #problem { padding: .7em 1em; border-left: 3px solid #ff7a5c; background: rgba(90, 16, 10, .55); }
 
@@ -132,6 +137,10 @@ body.ask #corner, body.ask #lap, body.ask #pulse, body.ask #caption, body.ask #k
 @media (hover: none), (max-width: 760px) { #keys { display: none; } }
 @media (max-width: 760px) {
   #ask { justify-content: safe center; overflow-y: auto; padding-block: 24px 48px; background: rgba(6, 1, 1, .8); }
+  #ask h1 { font-size: 2.3em; }
+  #ask h1 + p { font-size: 1em; }
+  #ask ul { grid-template-columns: 1fr; gap: .5em; margin-block: 0; }
+  #ask li { padding-top: 0; border-top: 0; }
   #trail { display: none !important; }
   #lap { top: 9vh; width: 76vw; }
   #pulse { bottom: 25vh; left: 0; right: 0; width: auto; }
